@@ -168,7 +168,7 @@ class Kingdom(commands.Cog):
         last = k["taxday"].get(str(interaction.guild_id), 0)
         next_day = last + S("TAXDAY_DAYS", 7) * 86400
         embed = discord.Embed(title="🏦 The Royal Treasury", color=GOLD, description=f"# {coins(k['treasury'])}")
-        embed.add_field(name="🧾 Tax Collector", value=", ".join(holders) or "nobody (the King must appoint one)")
+        embed.add_field(name="🧾 Tax Collector", value=", ".join(holders) or "nobody yet (`/king assign`)")
         embed.add_field(name="📈 Taxes collected", value=coins(k["collected"]))
         embed.add_field(name="📅 Next Tax Day", value="ready!" if time.time() >= next_day else f"<t:{int(next_day)}:R>")
         embed.set_footer(text="Taxes flow in · bank loans flow out · long live the King 👑")
@@ -180,7 +180,7 @@ class Kingdom(commands.Cog):
     async def tax(self, interaction: discord.Interaction, victim: discord.Member):
         me = interaction.user
         if not is_collector(me) and not await is_king(interaction):
-            return await oops(interaction, "🙅 Only the 🧾 Tax Collector can do that. Want the job? Suck up to the King.")
+            return await oops(interaction, "🙅 Only the 🧾 Tax Collector can do that. Want the job? Suck up to the King (`/king assign`).")
         if victim.id == me.id:
             return await oops(interaction, "🤨 Taxing yourself? Bold. No.")
         why = exempt_reason(interaction.guild, victim)

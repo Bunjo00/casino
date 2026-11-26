@@ -301,7 +301,7 @@ class Kidnap(commands.Cog):
     async def kidnap(self, interaction: discord.Interaction, victim: discord.Member):
         me, guild, now = interaction.user, interaction.guild, time.time()
         if not is_kidnapper(me):
-            return await oops(interaction, "🙅 Only the 🦹 Kidnapper can do that. The King appoints them.")
+            return await oops(interaction, "🙅 Only the 🦹 Kidnapper can do that. The King hands out the job with `/king assign`.")
         if victim.bot or victim.id == me.id:
             return await oops(interaction, "🤨 Pick a real victim.")
         if victim.id == guild.owner_id or victim.id in S("KING_IDS", []):
