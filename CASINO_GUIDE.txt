@@ -63,6 +63,23 @@ Block more in settings.py: STEAL_NEVER = ["Member", ...]
 /king immune <@person>        make them tax-free (again = remove)
 /casino giveall ... from_treasury:True   pay a handout from the treasury instead of printing coins
 
+---------- THE KIDNAPPER ----------
+🦹 KIDNAPPER ONLY:
+/kidnap <@person>             costs 200. The victim has 20s: 🏃 RUN (40% escape) · 🥊 Fight back (25% win, you pay them 300) · or freeze
+                              Kidnapped = funny hostage role, no gambling/daily/give, dragged into the hideout voice channel
+                              (and dragged back if they leave). Ransom = 10% of their coins (200-3,000). One hostage at a time, 6h cooldown
+EVERYONE:
+/ransom <@person>             pay their ransom to free them (kidnapper gets 80%, the Royal Treasury 20%)
+/rescue <@person>             25% chance: free them + the kidnapper pays you 500. Fail: drop 100. Once an hour
+/hostages                     who's kidnapped right now
+Nobody pays in 2 hours = released at a gas station. Proof-of-life updates every 30 min.
+Can't be kidnapped: the King, the Tax Collector, people under 500 coins, people released in the last 12h.
+👑 THE KING:
+/king kidnapper <@person>     hire the Kidnapper    ·   /king fire [job] [@person]
+/king free <@person>          release a hostage now
+/king hideout [#voice]        the voice channel hostages get dragged into (empty = 🚐 The Van, made automatically)
+Gester needs: Move Members (+ Manage Channels for 🚐 The Van)
+
 ---------- LOANS ----------
 /loan take <amount>           borrow from the bank (+10% interest, 3 days). Limit grows the more you play
 /loan pay [amount]            pay the bank back (empty = as much as you can)

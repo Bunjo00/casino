@@ -30,6 +30,9 @@ def stealable(role, guild):
         return False
     if role.name in S("DEBT_ROLES", []) or role.name in S("STEAL_NEVER", []):
         return False
+    if role.name in (S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), S("KIDNAPPER_ROLE", "🦹 Kidnapper")) \
+            or role.name in S("HOSTAGE_ROLES", ["📦 In The Trunk", "🧸 Hostage", "🪢 Tied To A Chair", "🙊 Duct-Taped"]):
+        return False  # jobs the King hands out (and hostage roles) can't be stolen
     perms = role.permissions
     return not any(getattr(perms, p, False) for p in POWERS)
 
@@ -52,6 +55,9 @@ class Steal(commands.Cog):
     @app_commands.guild_only()
     async def steal(self, interaction: discord.Interaction, victim: discord.Member, role: str = None):
         thief, guild = interaction.user, interaction.guild
+        from .kidnap import held_message
+        if held_message(thief.id):
+            return await oops(interaction, held_message(thief.id))
         if victim.bot or victim.id == thief.id:
             return await oops(interaction, "🤨 Pick a real victim.")
         data, now = steal_data(), time.time()

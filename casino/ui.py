@@ -82,6 +82,11 @@ async def oops(interaction, text):
 async def take_bet(interaction, text, game=True, minimum=None):
     """Checks the bet and takes it. Tells them what's wrong and returns None if it's no good."""
     uid = interaction.user.id
+    from .cogs.kidnap import held_message
+    trunk = held_message(uid)
+    if trunk:
+        await oops(interaction, trunk)
+        return None
     if game and busy(uid):
         await oops(interaction, "⏳ Finish your other game first!")
         return None

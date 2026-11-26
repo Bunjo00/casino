@@ -7,6 +7,7 @@ from discord.ext import commands
 
 from .. import config
 from ..bank import bank
+from .kidnap import held_message
 from ..ui import GOLD, GREEN, PURPLE, coins, oops
 
 GAMES = """**🎰 Casino**
@@ -23,6 +24,7 @@ GAMES = """**🎰 Casino**
 `/loan take` borrow from the bank · `/loan pay` · `/loan status` · `/lend` lend to a friend · `/repay` · `/forgive`
 **👑 Kingdom**
 `/treasury` the royal vault · `/tax` & `/taxday` (Tax Collector only) · `/king` (the King only)
+`/kidnap` (Kidnapper only) · `/ransom` · `/rescue` · `/hostages`
 **🎉 Party**
 `/truthordare` · `/wouldyourather` · `/rob` 🦹 steal coins · `/steal` 🦹 steal a role (might backfire)
 **💰 Money**
@@ -53,6 +55,8 @@ class Economy(commands.Cog):
 
     @app_commands.command(name="daily", description="🎁 Free coins every day (bigger with a streak)")
     async def daily(self, interaction: discord.Interaction):
+        if held_message(interaction.user.id):
+            return await oops(interaction, held_message(interaction.user.id))
         left, amount, streak = bank.claim(interaction.user.id, "daily")
         if left:
             h, m = divmod(left // 60, 60)
@@ -64,6 +68,8 @@ class Economy(commands.Cog):
 
     @app_commands.command(name="weekly", description="📦 A big pile of free coins every week")
     async def weekly(self, interaction: discord.Interaction):
+        if held_message(interaction.user.id):
+            return await oops(interaction, held_message(interaction.user.id))
         left, amount, _ = bank.claim(interaction.user.id, "weekly")
         if left:
             d, rest = divmod(left, 86400)
@@ -74,6 +80,8 @@ class Economy(commands.Cog):
     async def give(self, interaction: discord.Interaction, user: discord.Member, amount: app_commands.Range[int, 1]):
         if user.bot or user.id == interaction.user.id:
             return await oops(interaction, "🤨 You can't give coins to that user.")
+        if held_message(interaction.user.id):
+            return await oops(interaction, held_message(interaction.user.id))
         if not bank.take(interaction.user.id, amount):
             return await oops(interaction, "💸 You don't have that many coins.")
         bank.add(user.id, amount)

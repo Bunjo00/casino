@@ -257,17 +257,65 @@ class Kingdom(commands.Cog):
             f"📜 **By order of the King**, {user.mention} is now the **🧾 Tax Collector**!\n"
             f"-# They can `/tax` people and call `/taxday`. They keep {S('TAX_CUT', 10)}% of everything. Be afraid.")
 
-    @king.command(name="fire", description="Take the Tax Collector job away")
-    async def fire(self, interaction: discord.Interaction, user: discord.Member = None):
-        role = collector_role(interaction.guild)
-        targets = [user] if user else (list(role.members) if role else [])
-        targets = [m for m in targets if role and role in m.roles]
-        if not targets:
+    @king.command(name="fire", description="Take the Tax Collector or Kidnapper job away")
+    @app_commands.choices(job=[app_commands.Choice(name="🧾 Tax Collector", value="tax"),
+                               app_commands.Choice(name="🦹 Kidnapper", value="kidnapper")])
+    async def fire(self, interaction: discord.Interaction, job: app_commands.Choice[str] = None,
+                   user: discord.Member = None):
+        from .kidnap import kidnapper_role_name
+        names = {"tax": S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), "kidnapper": kidnapper_role_name()}
+        wanted = [names[job.value]] if job else list(names.values())
+        roles = [r for r in (discord.utils.get(interaction.guild.roles, name=n) for n in wanted) if r]
+        fired = []
+        for role in roles:
+            for m in ([user] if user else list(role.members)):
+                if role in m.roles:
+                    await m.remove_roles(role, reason="Fired by the King")
+                    fired.append(f"{m.mention} ({role.name})")
+        if not fired:
             return await oops(interaction, "🤷 Nobody to fire.")
-        for m in targets:
-            await m.remove_roles(role, reason="Fired by the King")
-        await interaction.response.send_message(f"🪓 {', '.join(m.mention for m in targets)} has been **fired** as Tax Collector. "
-                                                f"The people rejoice! 🎉")
+        await interaction.response.send_message(f"🪓 **Fired:** {', '.join(fired)}. The people rejoice! 🎉")
+
+    @king.command(name="kidnapper", description="Make someone the Kidnapper")
+    async def kidnapper(self, interaction: discord.Interaction, user: discord.Member):
+        from .kidnap import kidnapper_role_name
+        guild = interaction.guild
+        role = discord.utils.get(guild.roles, name=kidnapper_role_name())
+        try:
+            if role is None:
+                role = await guild.create_role(name=kidnapper_role_name(), colour=discord.Colour(0x2C2F33),
+                                               hoist=True, reason="The King hired a Kidnapper")
+            for old in list(role.members):
+                if old.id != user.id:
+                    await old.remove_roles(role, reason="Replaced as Kidnapper")
+            await user.add_roles(role, reason="Hired as Kidnapper by the King")
+        except discord.HTTPException:
+            return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
+        await interaction.response.send_message(
+            f"🦹 **By (secret) order of the King**, {user.mention} is now the **Kidnapper**!\n"
+            f"-# They can `/kidnap` people for ransom. Lock your doors. 🚐")
+
+    @king.command(name="free", description="Release a hostage right now")
+    async def free(self, interaction: discord.Interaction, user: discord.Member):
+        from .kidnap import held
+        if not held(user.id):
+            return await oops(interaction, f"😇 {user.display_name} isn't kidnapped.")
+        await interaction.response.send_message("👑 The King intervenes...")
+        await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
+                                                 f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
+
+    @king.command(name="hideout", description="Pick the voice channel hostages get dragged into (empty = 🚐 The Van)")
+    async def hideout(self, interaction: discord.Interaction, channel: discord.VoiceChannel = None):
+        from .kidnap import data as kidnap_data
+        hideouts = kidnap_data()["hideout"]
+        if channel:
+            hideouts[str(interaction.guild_id)] = channel.id
+        else:
+            hideouts.pop(str(interaction.guild_id), None)
+        bank.dirty = True
+        await interaction.response.send_message(
+            f"🏚️ Hostages will be dragged into **{channel.name}**." if channel else
+            "🚐 Hostages will be thrown into **🚐 The Van** (made automatically).", ephemeral=True)
 
     @king.command(name="treasury", description="Add, take or set the coins in the Royal Treasury")
     @app_commands.choices(action=[app_commands.Choice(name=n, value=n) for n in ("add", "take", "set")])

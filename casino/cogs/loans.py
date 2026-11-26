@@ -200,6 +200,9 @@ class Loans(commands.Cog):
     @loan.command(name="take", description="Borrow coins from the bank (pay back with interest)")
     async def take(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1]):
         uid = str(interaction.user.id)
+        from .kidnap import held_message
+        if held_message(interaction.user.id):
+            return await oops(interaction, "🏦 The bank doesn't lend to people in trunks.")
         if uid in loans()["bank"]:
             return await oops(interaction, "🏦 You already have a bank loan. Pay it off first with `/loan pay`.")
         most = limit_for(interaction.user.id)

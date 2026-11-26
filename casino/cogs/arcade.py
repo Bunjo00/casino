@@ -604,6 +604,9 @@ class Arcade(commands.Cog):
         if not config.ROB:
             return await oops(interaction, "🚓 Robbing is turned off on this server.")
         thief = interaction.user
+        from .kidnap import held_message
+        if held_message(thief.id):
+            return await oops(interaction, held_message(thief.id))
         if victim.bot or victim.id == thief.id:
             return await oops(interaction, "🤨 Pick a real victim.")
         me = bank.user(thief.id)

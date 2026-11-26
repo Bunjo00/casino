@@ -74,6 +74,28 @@ TAXDAY_RATE = 2               # % everyone pays on /taxday
 TAXDAY_DAYS = 7               # /taxday once per this many days
 TAX_COLLECTOR_ROLE = "🧾 Tax Collector"
 
+# ---------- the kidnapper (/kidnap) ----------
+# The King hires one with /king kidnapper @user and picks the hideout voice channel with /king hideout #channel
+KIDNAPPER_ROLE = "🦹 Kidnapper"
+HOSTAGE_ROLES = ["📦 In The Trunk", "🧸 Hostage", "🪢 Tied To A Chair", "🙊 Duct-Taped"]  # funny roles for hostages
+KIDNAP_VAN_COST = 200         # what a kidnapping attempt costs the kidnapper
+KIDNAP_RUN_CHANCE = 0.40      # victim presses RUN: chance to escape
+KIDNAP_FIGHT_CHANCE = 0.25    # victim presses Fight back: chance to win...
+KIDNAP_FIGHT_FINE = 300       # ...and the kidnapper pays them this
+KIDNAP_HOURS = 2              # nobody pays in this long = released at a gas station
+KIDNAP_COOLDOWN_HOURS = 6     # kidnapper waits this long between kidnappings
+KIDNAP_PROTECT_HOURS = 12     # someone just released is safe this long
+KIDNAP_MIN_BALANCE = 500      # people poorer than this can't be kidnapped
+RANSOM_RATE = 10              # ransom = this % of the victim's coins...
+RANSOM_MIN = 200              # ...at least this...
+RANSOM_MAX = 3000             # ...and at most this
+RANSOM_TREASURY_CUT = 20      # % of every ransom the Royal Treasury takes ("laundering fee")
+RESCUE_CHANCE = 0.25          # /rescue success chance
+RESCUE_BOUNTY = 500           # the kidnapper pays the hero this
+RESCUE_FAIL_COST = 100        # a failed hero drops this (the kidnapper picks it up)
+RESCUE_COOLDOWN_MINUTES = 60
+PROOF_OF_LIFE_MINUTES = 30    # funny hostage updates this often
+
 # ---------- role stealing (/steal) ----------
 STEAL_CHANCE = 0.35           # chance a heist works
 STEAL_COST = 300              # coins to attempt (paid either way)
