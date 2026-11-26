@@ -57,6 +57,18 @@ DEBT_ROLES = _get("DEBT_ROLES", ["🦈 Loan Shark Bait", "💸 Broke & Owing", "
                                  "🧾 Professional Debtor", "🪦 Credit Score: 0", "🐀 Owes The House"])
 DEBT_ROLE_COLOR = _get("DEBT_ROLE_COLOR", 0x7F8C8D)
 
+KING_IDS = [int(i) for i in _get("KING_IDS", [])]
+TREASURY_START = _get("TREASURY_START", 50000)
+TAX_RATE = _get("TAX_RATE", 5)
+TAX_MAX = _get("TAX_MAX", 1000)
+TAX_CUT = _get("TAX_CUT", 10)
+TAX_MIN_BALANCE = _get("TAX_MIN_BALANCE", 500)
+TAX_TARGET_COOLDOWN_HOURS = _get("TAX_TARGET_COOLDOWN_HOURS", 24)
+TAX_COOLDOWN_MINUTES = _get("TAX_COOLDOWN_MINUTES", 10)
+TAXDAY_RATE = _get("TAXDAY_RATE", 2)
+TAXDAY_DAYS = _get("TAXDAY_DAYS", 7)
+TAX_COLLECTOR_ROLE = _get("TAX_COLLECTOR_ROLE", "🧾 Tax Collector")
+
 STEAL_CHANCE = _get("STEAL_CHANCE", 0.35)
 STEAL_COST = _get("STEAL_COST", 300)
 STEAL_FINE = _get("STEAL_FINE", 200)

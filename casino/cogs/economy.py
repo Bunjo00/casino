@@ -21,6 +21,8 @@ GAMES = """**🎰 Casino**
 `/question` random question, would you rather or this or that · `/icebreaker setup` (admins)
 **🏦 Loans**
 `/loan take` borrow from the bank · `/loan pay` · `/loan status` · `/lend` lend to a friend · `/repay` · `/forgive`
+**👑 Kingdom**
+`/treasury` the royal vault · `/tax` & `/taxday` (Tax Collector only) · `/king` (the King only)
 **🎉 Party**
 `/truthordare` · `/wouldyourather` · `/rob` 🦹 steal coins · `/steal` 🦹 steal a role (might backfire)
 **💰 Money**
@@ -195,17 +197,21 @@ class Economy(commands.Cog):
 
     @casino.command(name="giveall", description="👑 Royal handout: give coins to everyone (or only the broke ones)")
     @app_commands.describe(amount="Coins each person gets", who="Everyone, or only people who are broke",
-                           message="Your royal words (optional)")
+                           message="Your royal words (optional)",
+                           from_treasury="Pay it from the Royal Treasury (otherwise the King prints new coins)")
     @app_commands.choices(who=[app_commands.Choice(name="👥 Everyone", value="all"),
                                app_commands.Choice(name="🥺 Only the broke (under 500)", value="broke")])
     async def admin_giveall(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1, 1_000_000],
-                            who: app_commands.Choice[str] = None, message: str = None):
+                            who: app_commands.Choice[str] = None, message: str = None, from_treasury: bool = False):
         broke_only = who is not None and who.value == "broke"
         members = [m for m in interaction.guild.members if not m.bot]
         ids = {m.id for m in members} or {int(u) for u in bank.data["users"]}  # (no member list? use known players)
         lucky = [uid for uid in ids if not broke_only or bank.balance(uid) < 500]
         if not lucky:
             return await oops(interaction, "👑 Nobody is broke, Your Majesty. The peasants are thriving.")
+        if from_treasury and not bank.treasury_take(amount * len(lucky)):
+            return await oops(interaction, f"🏦 The treasury only has {coins(bank.treasury())}, that handout costs "
+                                           f"{coins(amount * len(lucky))}. Tax harder, or leave `from_treasury` off.")
         for uid in lucky:
             bank.add(uid, amount)
         king = interaction.user.mention

@@ -205,6 +205,9 @@ class Loans(commands.Cog):
         most = limit_for(interaction.user.id)
         if amount > most:
             return await oops(interaction, f"🏦 The bank will only lend you up to {coins(most)}. Play more to raise your limit!")
+        if not bank.treasury_take(amount):
+            return await oops(interaction, f"🏦 The Royal Treasury only has {coins(bank.treasury())}. "
+                                           "The bank can't lend that much right now. Blame the Tax Collector. 🧾")
         interest = S("LOAN_INTEREST", 10)
         days = S("LOAN_DAYS", 3)
         owed = math.ceil(amount * (1 + interest / 100))
@@ -227,6 +230,7 @@ class Loans(commands.Cog):
         if paying <= 0:
             return await oops(interaction, "💸 You're broke. Try `/daily` first.")
         bank.take(interaction.user.id, paying)
+        bank.treasury_add(paying)
         l["owed"] -= paying
         if l["owed"] <= 0:
             loans()["bank"].pop(uid)

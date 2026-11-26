@@ -140,6 +140,31 @@ class Bank:
         order = [r[0] for r in self.top("balance", len(self.data["users"]))]
         return order.index(str(uid)) + 1 if str(uid) in order else None
 
+    # ---------- royal treasury (taxes go in, bank loans come out) ----------
+    def kingdom(self):
+        k = self.data.setdefault("kingdom", {})
+        k.setdefault("treasury", config.TREASURY_START)
+        k.setdefault("collected", 0)
+        for key in ("immune", "taxed", "collector_used", "taxday", "log"):
+            k.setdefault(key, [] if key == "log" else {})
+        return k
+
+    def treasury(self):
+        return self.kingdom()["treasury"]
+
+    def treasury_add(self, amount):
+        self.kingdom()["treasury"] += int(amount)
+        self.dirty = True
+
+    def treasury_take(self, amount):
+        """Takes coins out of the treasury. False if it doesn't have enough."""
+        k = self.kingdom()
+        if amount > k["treasury"]:
+            return False
+        k["treasury"] -= int(amount)
+        self.dirty = True
+        return True
+
     # ---------- guillotine ----------
     def grave(self, guild_id, user, died):
         g = self.data["graveyard"].setdefault(str(guild_id), {})

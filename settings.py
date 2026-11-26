@@ -61,6 +61,19 @@ DEBT_ROLES = ["🦈 Loan Shark Bait", "💸 Broke & Owing", "🤡 Financially Ch
               "🧾 Professional Debtor", "🪦 Credit Score: 0", "🐀 Owes The House"]  # funny roles for late payers
 DEBT_ROLE_COLOR = 0x7F8C8D
 
+# ---------- the kingdom: tax collector & royal treasury ----------
+KING_IDS = []                 # extra people who count as King (the server owner always does)
+TREASURY_START = 50000        # coins in the Royal Treasury at the start (bank loans come out of it)
+TAX_RATE = 5                  # % /tax takes from someone
+TAX_MAX = 1000                # never more than this per /tax
+TAX_CUT = 10                  # % of every tax the Tax Collector keeps
+TAX_MIN_BALANCE = 500         # people with less than this can't be taxed
+TAX_TARGET_COOLDOWN_HOURS = 24  # each person can be taxed once per this many hours
+TAX_COOLDOWN_MINUTES = 10     # the collector waits this long between /tax
+TAXDAY_RATE = 2               # % everyone pays on /taxday
+TAXDAY_DAYS = 7               # /taxday once per this many days
+TAX_COLLECTOR_ROLE = "🧾 Tax Collector"
+
 # ---------- role stealing (/steal) ----------
 STEAL_CHANCE = 0.35           # chance a heist works
 STEAL_COST = 300              # coins to attempt (paid either way)

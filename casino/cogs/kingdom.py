@@ -1,0 +1,317 @@
+"""👑 The Kingdom: the King (server owner), the Tax Collector, and the Royal Treasury.
+
+- The King appoints a Tax Collector (/king appoint).
+- The Tax Collector taxes people (/tax), and once a week everyone (/taxday). They keep a cut, the rest goes to the treasury.
+- Bank loans come out of the treasury and repayments go back in. Everyone can look at it with /treasury.
+- Only the King can override anything (/king ...). The King is the server owner, plus anyone in KING_IDS in settings.py.
+
+Settings: the TAX_ / TREASURY_ / KING_ lines in settings.py.
+"""
+import asyncio
+import math
+import random
+import time
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from .. import config
+from ..bank import bank
+from ..ui import GOLD, GREEN, RED, coins, oops
+
+S = lambda name, default: getattr(config, name, default)  # noqa: E731
+HOUR = 3600
+
+
+async def is_king(interaction):
+    user = interaction.user
+    if interaction.guild and user.id == interaction.guild.owner_id:
+        return True
+    return user.id in S("KING_IDS", []) or await interaction.client.is_owner(user)
+
+
+def collector_role(guild):
+    return discord.utils.get(guild.roles, name=S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"))
+
+
+def is_collector(member):
+    return any(r.name == S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector") for r in getattr(member, "roles", []))
+
+
+def tax_amount(balance, rate):
+    return min(S("TAX_MAX", 1000), math.ceil(balance * rate / 100))
+
+
+def exempt_reason(guild, member):
+    """Why this person can't be taxed (None = they can)."""
+    k = bank.kingdom()
+    if member.bot:
+        return "🤖 Bots don't pay taxes."
+    if member.id == guild.owner_id or member.id in S("KING_IDS", []):
+        return "👑 You can't tax the King. Bow."
+    if str(member.id) in k["immune"]:
+        return f"🛡️ {member.display_name} has a royal tax exemption."
+    if is_collector(member):
+        return "🧾 Tax collectors don't tax each other. Professional courtesy."
+    if bank.balance(member.id) < S("TAX_MIN_BALANCE", 500):
+        return f"🥺 {member.display_name} is too poor to tax. Even you have limits."
+    return None
+
+
+def collect(guild, collector, target_id, amount, kind):
+    """Moves a tax: from the target, a cut to the collector, the rest to the treasury. Returns (paid, cut)."""
+    paid = min(amount, bank.balance(target_id))
+    bank.take(target_id, paid)
+    cut = math.floor(paid * S("TAX_CUT", 10) / 100) if collector else 0
+    if cut:
+        bank.add(collector.id, cut)
+    bank.treasury_add(paid - cut)
+    k = bank.kingdom()
+    k["collected"] += paid
+    k["log"].append({"guild": guild.id, "target": target_id, "collector": collector.id if collector else None,
+                     "paid": paid, "cut": cut, "time": time.time(), "kind": kind})
+    del k["log"][:-200]
+    bank.dirty = True
+    return paid, cut
+
+
+class TaxDemand(discord.ui.View):
+    def __init__(self, collector, target, amount):
+        super().__init__(timeout=30)
+        self.collector, self.target, self.amount = collector, target, amount
+        self.done = False
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.target.id:
+            await oops(interaction, "🍿 This is between them and the taxman. Grab popcorn.")
+            return False
+        return True
+
+    async def settle(self, choice, interaction=None):
+        if self.done:
+            return
+        self.done = True
+        self.stop()
+        c, t = self.collector.mention, self.target.mention
+        if choice == "pay":
+            paid, cut = collect(self.target.guild, self.collector, self.target.id, self.amount, "tax")
+            text = f"💰 {t} paid their taxes like a good citizen: **{coins(paid)}**."
+            color = GREEN
+        elif choice == "froze":
+            paid, cut = collect(self.target.guild, self.collector, self.target.id, self.amount, "tax")
+            text = f"🧊 {t} froze in fear. {c} took **{coins(paid)}** from their pockets."
+            color = GOLD
+        elif random.random() < 0.5:
+            paid, cut = 0, 0
+            text = random.choice([f"🏃💨 {t} jumped out of a window and ESCAPED the taxman! {c} is furious.",
+                                  f"🐎 {t} stole a horse and fled the kingdom. No taxes today.",
+                                  f"🌫️ {t} vanished in a puff of smoke. {c} taxed the air instead."])
+            color = GOLD
+        else:
+            paid, cut = collect(self.target.guild, self.collector, self.target.id, self.amount * 2, "tax (caught running)")
+            text = random.choice([f"🚨 {t} tried to run but tripped over a goose! Pays **double**: **{coins(paid)}**.",
+                                  f"⛓️ {c} caught {t} at the city gates. Double tax: **{coins(paid)}**.",
+                                  f"🐕 The royal hounds dragged {t} back. That's **{coins(paid)}** now."])
+            color = RED
+        if paid:
+            text += f"\n-# 🏦 {coins(paid - cut)} to the Royal Treasury · 🧾 {coins(cut)} for the collector"
+        embed = discord.Embed(title="🧾 Taxes", description=text, color=color)
+        if interaction:
+            await interaction.response.edit_message(content=None, embed=embed, view=None)
+        elif self.message:
+            try:
+                await self.message.edit(content=None, embed=embed, view=None)
+            except discord.HTTPException:
+                pass
+
+    @discord.ui.button(label="Pay up", emoji="💰", style=discord.ButtonStyle.green)
+    async def pay(self, interaction, button):
+        await self.settle("pay", interaction)
+
+    @discord.ui.button(label="RUN!", emoji="🏃", style=discord.ButtonStyle.red)
+    async def run(self, interaction, button):
+        await self.settle("run", interaction)
+
+    async def on_timeout(self):
+        await self.settle("froze")
+
+
+class Kingdom(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    # ---------- everyone ----------
+    @app_commands.command(name="treasury", description="🏦 See the Royal Treasury")
+    @app_commands.guild_only()
+    async def treasury(self, interaction: discord.Interaction):
+        k = bank.kingdom()
+        role = collector_role(interaction.guild)
+        holders = [m.mention for m in role.members] if role else []
+        last = k["taxday"].get(str(interaction.guild_id), 0)
+        next_day = last + S("TAXDAY_DAYS", 7) * 86400
+        embed = discord.Embed(title="🏦 The Royal Treasury", color=GOLD, description=f"# {coins(k['treasury'])}")
+        embed.add_field(name="🧾 Tax Collector", value=", ".join(holders) or "nobody (the King must appoint one)")
+        embed.add_field(name="📈 Taxes collected", value=coins(k["collected"]))
+        embed.add_field(name="📅 Next Tax Day", value="ready!" if time.time() >= next_day else f"<t:{int(next_day)}:R>")
+        embed.set_footer(text="Taxes flow in · bank loans flow out · long live the King 👑")
+        await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    # ---------- the tax collector ----------
+    @app_commands.command(name="tax", description="🧾 (Tax Collector) Demand taxes from someone")
+    @app_commands.guild_only()
+    async def tax(self, interaction: discord.Interaction, victim: discord.Member):
+        me = interaction.user
+        if not is_collector(me) and not await is_king(interaction):
+            return await oops(interaction, "🙅 Only the 🧾 Tax Collector can do that. Want the job? Suck up to the King.")
+        if victim.id == me.id:
+            return await oops(interaction, "🤨 Taxing yourself? Bold. No.")
+        why = exempt_reason(interaction.guild, victim)
+        if why:
+            return await oops(interaction, why)
+        k, now = bank.kingdom(), time.time()
+        wait = int(k["collector_used"].get(str(me.id), 0) + S("TAX_COOLDOWN_MINUTES", 10) * 60 - now)
+        if wait > 0:
+            return await oops(interaction, f"⏳ Catch your breath, taxman. Next /tax in {wait // 60 + 1} min.")
+        again = int(k["taxed"].get(str(victim.id), 0) + S("TAX_TARGET_COOLDOWN_HOURS", 24) * HOUR - now)
+        if again > 0:
+            return await oops(interaction, f"📜 {victim.display_name} already paid recently. Try again in {again // HOUR + 1}h.")
+        amount = tax_amount(bank.balance(victim.id), S("TAX_RATE", 5))
+        k["collector_used"][str(me.id)] = now
+        k["taxed"][str(victim.id)] = now
+        bank.dirty = True
+        view = TaxDemand(me, victim, amount)
+        embed = discord.Embed(title="🧾 THE TAXMAN COMETH", color=RED,
+                              description=f"{me.mention} knocks on {victim.mention}'s door.\n"
+                                          f"**\"You owe the crown {coins(amount)}.\"**\n\n"
+                                          f"💰 **Pay up**, or 🏃 **RUN** (50% escape, or pay **double**)\n"
+                                          f"-# 30 seconds to decide. Do nothing and the taxman takes it anyway.")
+        await interaction.response.send_message(content=victim.mention, embed=embed, view=view)
+        view.message = await interaction.original_response()
+
+    @app_commands.command(name="taxday", description="🧾 (Tax Collector) Tax the whole kingdom at once (once a week)")
+    @app_commands.guild_only()
+    async def taxday(self, interaction: discord.Interaction):
+        king = await is_king(interaction)
+        if not is_collector(interaction.user) and not king:
+            return await oops(interaction, "🙅 Only the 🧾 Tax Collector can call Tax Day.")
+        k, gid, now = bank.kingdom(), str(interaction.guild_id), time.time()
+        ready = k["taxday"].get(gid, 0) + S("TAXDAY_DAYS", 7) * 86400
+        if now < ready and not king:
+            return await oops(interaction, f"📅 Tax Day isn't ready yet. Next one <t:{int(ready)}:R>.")
+        members = [m for m in interaction.guild.members if not m.bot]
+        if not members:  # (no member list: use everyone who has played)
+            members = [m for m in (interaction.guild.get_member(int(u)) for u in bank.data["users"]) if m]
+        k["taxday"][gid] = now
+        await interaction.response.send_message("📯 *The royal trumpets sound...* 🎺 **IT IS TAX DAY.**")
+        await asyncio.sleep(2)
+        taxed, total, cut_total = [], 0, 0
+        collector = interaction.user if is_collector(interaction.user) else None
+        for m in members:
+            if m.id == interaction.user.id or exempt_reason(interaction.guild, m):
+                continue
+            paid, cut = collect(interaction.guild, collector, m.id, tax_amount(bank.balance(m.id), S("TAXDAY_RATE", 2)), "tax day")
+            if paid:
+                taxed.append((paid, m))
+                total += paid
+                cut_total += cut
+        if not taxed:
+            return await interaction.edit_original_response(content="📯 Tax Day... but everyone's broke or exempt. 🦗")
+        taxed.sort(key=lambda x: x[0], reverse=True)
+        top = "\n".join(f"{['🥇', '🥈', '🥉'][i]} {m.mention}: {coins(p)}" for i, (p, m) in enumerate(taxed[:3]))
+        embed = discord.Embed(title="📯 TAX DAY", color=GOLD,
+                              description=f"**{len(taxed)}** citizens paid **{coins(total)}** to the crown.\n\n"
+                                          f"**Biggest payers:**\n{top}\n\n"
+                                          f"🏦 Treasury: {coins(bank.treasury())}"
+                                          + (f" · 🧾 {interaction.user.mention} keeps {coins(cut_total)}" if cut_total else ""))
+        embed.set_footer(text="Thank you for your service to the kingdom 👑")
+        await interaction.edit_original_response(content=None, embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    # ---------- the King ----------
+    king = app_commands.Group(name="king", description="👑 The King's powers (server owner only)",
+                              default_permissions=discord.Permissions(administrator=True), guild_only=True)
+
+    async def interaction_check(self, interaction):
+        if interaction.command and interaction.command.parent and interaction.command.parent.name == "king":
+            if not await is_king(interaction):
+                await oops(interaction, "👑 Only the King can do that. You are but a peasant.")
+                return False
+        return True
+
+    @king.command(name="appoint", description="Make someone the Tax Collector")
+    async def appoint(self, interaction: discord.Interaction, user: discord.Member):
+        guild = interaction.guild
+        role = collector_role(guild)
+        try:
+            if role is None:
+                role = await guild.create_role(name=S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), colour=discord.Colour(0x1ABC9C),
+                                               hoist=True, reason="The King appointed a Tax Collector")
+            for old in list(role.members):
+                if old.id != user.id:
+                    await old.remove_roles(role, reason="Replaced as Tax Collector")
+            await user.add_roles(role, reason="Appointed Tax Collector by the King")
+        except discord.HTTPException:
+            return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
+        await interaction.response.send_message(
+            f"📜 **By order of the King**, {user.mention} is now the **🧾 Tax Collector**!\n"
+            f"-# They can `/tax` people and call `/taxday`. They keep {S('TAX_CUT', 10)}% of everything. Be afraid.")
+
+    @king.command(name="fire", description="Take the Tax Collector job away")
+    async def fire(self, interaction: discord.Interaction, user: discord.Member = None):
+        role = collector_role(interaction.guild)
+        targets = [user] if user else (list(role.members) if role else [])
+        targets = [m for m in targets if role and role in m.roles]
+        if not targets:
+            return await oops(interaction, "🤷 Nobody to fire.")
+        for m in targets:
+            await m.remove_roles(role, reason="Fired by the King")
+        await interaction.response.send_message(f"🪓 {', '.join(m.mention for m in targets)} has been **fired** as Tax Collector. "
+                                                f"The people rejoice! 🎉")
+
+    @king.command(name="treasury", description="Add, take or set the coins in the Royal Treasury")
+    @app_commands.choices(action=[app_commands.Choice(name=n, value=n) for n in ("add", "take", "set")])
+    async def treasury_cmd(self, interaction: discord.Interaction, action: app_commands.Choice[str],
+                           amount: app_commands.Range[int, 0]):
+        k = bank.kingdom()
+        if action.value == "add":
+            k["treasury"] += amount
+        elif action.value == "take":
+            k["treasury"] = max(0, k["treasury"] - amount)
+        else:
+            k["treasury"] = amount
+        bank.dirty = True
+        await interaction.response.send_message(f"🏦 Treasury is now **{coins(k['treasury'])}**.", ephemeral=True)
+
+    @king.command(name="refund", description="Give someone back their last tax")
+    async def refund(self, interaction: discord.Interaction, user: discord.Member):
+        k = bank.kingdom()
+        entry = next((e for e in reversed(k["log"]) if e["target"] == user.id and e["guild"] == interaction.guild_id
+                      and not e.get("refunded")), None)
+        if not entry:
+            return await oops(interaction, f"🤷 {user.display_name} hasn't been taxed.")
+        entry["refunded"] = True
+        bank.add(user.id, entry["paid"])
+        k["treasury"] = max(0, k["treasury"] - (entry["paid"] - entry["cut"]))
+        if entry["cut"] and entry["collector"]:
+            bank.take(entry["collector"], min(entry["cut"], bank.balance(entry["collector"])))
+        bank.dirty = True
+        await interaction.response.send_message(
+            f"👑 The King has shown mercy. {user.mention} gets their **{coins(entry['paid'])}** back."
+            + (f" <@{entry['collector']}> returns their cut. 😤" if entry["cut"] and entry["collector"] else ""))
+
+    @king.command(name="immune", description="Make someone tax-free (run again to remove it)")
+    async def immune(self, interaction: discord.Interaction, user: discord.Member):
+        k = bank.kingdom()
+        if str(user.id) in k["immune"]:
+            k["immune"].pop(str(user.id))
+            text = f"📜 {user.mention} lost their tax exemption. Welcome back to the system. 🧾"
+        else:
+            k["immune"][str(user.id)] = time.time()
+            text = f"🛡️ By royal decree, {user.mention} is **tax-free**. Must be nice."
+        bank.dirty = True
+        await interaction.response.send_message(text)
+
+
+async def setup(bot):
+    await bot.add_cog(Kingdom(bot))

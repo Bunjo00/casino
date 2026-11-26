@@ -49,6 +49,20 @@ Settings: the ICE_ lines in settings.py
 Only harmless roles: never admin/mod roles, bot roles, boost roles, reroll roles or debt roles.
 Block more in settings.py: STEAL_NEVER = ["Member", ...]
 
+---------- THE KINGDOM ----------
+/treasury                     see the Royal Treasury (taxes go in, bank loans come out)
+🧾 TAX COLLECTOR ONLY:
+/tax <@person>                demand 5% of their coins (max 1,000). They Pay up, or RUN (50% escape / pay double)
+/taxday                       tax everyone 2% at once (once a week). The collector keeps 10% of all taxes
+(Can't tax: the King, people under 500 coins, tax-exempt people, other collectors. Once a day per person.)
+👑 THE KING ONLY (server owner):
+/king appoint <@person>       make them the Tax Collector (replaces the old one)
+/king fire [@person]          take the job away
+/king treasury add|take|set <amount>
+/king refund <@person>        give back their last tax
+/king immune <@person>        make them tax-free (again = remove)
+/casino giveall ... from_treasury:True   pay a handout from the treasury instead of printing coins
+
 ---------- LOANS ----------
 /loan take <amount>           borrow from the bank (+10% interest, 3 days). Limit grows the more you play
 /loan pay [amount]            pay the bank back (empty = as much as you can)
