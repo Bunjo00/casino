@@ -56,8 +56,8 @@ Block more in settings.py: STEAL_NEVER = ["Member", ...]
 /taxday                       tax everyone 2% at once (once a week). The collector keeps 10% of all taxes
 (Can't tax: the King, people under 500 coins, tax-exempt people, other collectors. Once a day per person.)
 👑 THE KING ONLY (server owner):
-/king appoint <@person>       make them the Tax Collector (replaces the old one)
-/king fire [@person]          take the job away
+/king assign <job> <@person>  give a royal job: 🧾 Tax Collector or 🦹 Kidnapper (the old one loses it)
+/king fire [job] [@person]    take a job away
 /king treasury add|take|set <amount>
 /king refund <@person>        give back their last tax
 /king immune <@person>        make them tax-free (again = remove)
@@ -75,7 +75,6 @@ EVERYONE:
 Nobody pays in 2 hours = released at a gas station. Proof-of-life updates every 30 min.
 Can't be kidnapped: the King, the Tax Collector, people under 500 coins, people released in the last 12h.
 👑 THE KING:
-/king kidnapper <@person>     hire the Kidnapper    ·   /king fire [job] [@person]
 /king free <@person>          release a hostage now
 /king hideout [#voice]        the voice channel hostages get dragged into (empty = 🚐 The Van, made automatically)
 Gester needs: Move Members (+ Manage Channels for 🚐 The Van)

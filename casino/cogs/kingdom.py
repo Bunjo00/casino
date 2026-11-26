@@ -1,6 +1,6 @@
 """👑 The Kingdom: the King (server owner), the Tax Collector, and the Royal Treasury.
 
-- The King appoints a Tax Collector (/king appoint).
+- The King hands out jobs with /king assign (Tax Collector, Kidnapper).
 - The Tax Collector taxes people (/tax), and once a week everyone (/taxday). They keep a cut, the rest goes to the treasury.
 - Bank loans come out of the treasury and repayments go back in. Everyone can look at it with /treasury.
 - Only the King can override anything (/king ...). The King is the server owner, plus anyone in KING_IDS in settings.py.
@@ -29,6 +29,22 @@ async def is_king(interaction):
     if interaction.guild and user.id == interaction.guild.owner_id:
         return True
     return user.id in S("KING_IDS", []) or await interaction.client.is_owner(user)
+
+
+# The royal jobs the King can hand out with /king assign. Add a new job here (and its powers in its own cog).
+JOBS = {
+    "tax": {"title": "Tax Collector", "emoji": "🧾", "setting": "TAX_COLLECTOR_ROLE", "color": 0x1ABC9C,
+            "announce": "📜 **By order of the King**, {user} is now the **🧾 Tax Collector**!\n"
+                        "-# They can `/tax` people and call `/taxday`. They keep {cut}% of everything. Be afraid."},
+    "kidnapper": {"title": "Kidnapper", "emoji": "🦹", "setting": "KIDNAPPER_ROLE", "color": 0x2C2F33,
+                  "announce": "🦹 **By (secret) order of the King**, {user} is now the **Kidnapper**!\n"
+                              "-# They can `/kidnap` people for ransom. Lock your doors. 🚐"},
+}
+
+
+def job_role_name(job):
+    info = JOBS[job]
+    return S(info["setting"], f"{info['emoji']} {info['title']}")
 
 
 def collector_role(guild):
@@ -239,32 +255,32 @@ class Kingdom(commands.Cog):
                 return False
         return True
 
-    @king.command(name="appoint", description="Make someone the Tax Collector")
-    async def appoint(self, interaction: discord.Interaction, user: discord.Member):
+    @king.command(name="assign", description="Give someone a royal job (Tax Collector, Kidnapper...)")
+    @app_commands.describe(job="Which job", user="Who gets it (the old one loses it)")
+    @app_commands.choices(job=[app_commands.Choice(name=f"{v['emoji']} {v['title']}", value=k) for k, v in JOBS.items()])
+    async def assign(self, interaction: discord.Interaction, job: app_commands.Choice[str], user: discord.Member):
+        info = JOBS[job.value]
         guild = interaction.guild
-        role = collector_role(guild)
+        name = job_role_name(job.value)
+        role = discord.utils.get(guild.roles, name=name)
         try:
             if role is None:
-                role = await guild.create_role(name=S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), colour=discord.Colour(0x1ABC9C),
-                                               hoist=True, reason="The King appointed a Tax Collector")
+                role = await guild.create_role(name=name, colour=discord.Colour(info["color"]), hoist=True,
+                                               reason=f"The King appointed a {info['title']}")
             for old in list(role.members):
                 if old.id != user.id:
-                    await old.remove_roles(role, reason="Replaced as Tax Collector")
-            await user.add_roles(role, reason="Appointed Tax Collector by the King")
+                    await old.remove_roles(role, reason=f"Replaced as {info['title']}")
+            await user.add_roles(role, reason=f"{info['title']}, by order of the King")
         except discord.HTTPException:
             return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
-        await interaction.response.send_message(
-            f"📜 **By order of the King**, {user.mention} is now the **🧾 Tax Collector**!\n"
-            f"-# They can `/tax` people and call `/taxday`. They keep {S('TAX_CUT', 10)}% of everything. Be afraid.")
+        await interaction.response.send_message(info["announce"].format(user=user.mention, cut=S("TAX_CUT", 10)))
 
-    @king.command(name="fire", description="Take the Tax Collector or Kidnapper job away")
-    @app_commands.choices(job=[app_commands.Choice(name="🧾 Tax Collector", value="tax"),
-                               app_commands.Choice(name="🦹 Kidnapper", value="kidnapper")])
+    @king.command(name="fire", description="Take a royal job away")
+    @app_commands.describe(job="Which job (empty = all jobs)", user="Who (empty = whoever has it)")
+    @app_commands.choices(job=[app_commands.Choice(name=f"{v['emoji']} {v['title']}", value=k) for k, v in JOBS.items()])
     async def fire(self, interaction: discord.Interaction, job: app_commands.Choice[str] = None,
                    user: discord.Member = None):
-        from .kidnap import kidnapper_role_name
-        names = {"tax": S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), "kidnapper": kidnapper_role_name()}
-        wanted = [names[job.value]] if job else list(names.values())
+        wanted = [job_role_name(job.value)] if job else [job_role_name(k) for k in JOBS]
         roles = [r for r in (discord.utils.get(interaction.guild.roles, name=n) for n in wanted) if r]
         fired = []
         for role in roles:
@@ -275,25 +291,6 @@ class Kingdom(commands.Cog):
         if not fired:
             return await oops(interaction, "🤷 Nobody to fire.")
         await interaction.response.send_message(f"🪓 **Fired:** {', '.join(fired)}. The people rejoice! 🎉")
-
-    @king.command(name="kidnapper", description="Make someone the Kidnapper")
-    async def kidnapper(self, interaction: discord.Interaction, user: discord.Member):
-        from .kidnap import kidnapper_role_name
-        guild = interaction.guild
-        role = discord.utils.get(guild.roles, name=kidnapper_role_name())
-        try:
-            if role is None:
-                role = await guild.create_role(name=kidnapper_role_name(), colour=discord.Colour(0x2C2F33),
-                                               hoist=True, reason="The King hired a Kidnapper")
-            for old in list(role.members):
-                if old.id != user.id:
-                    await old.remove_roles(role, reason="Replaced as Kidnapper")
-            await user.add_roles(role, reason="Hired as Kidnapper by the King")
-        except discord.HTTPException:
-            return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
-        await interaction.response.send_message(
-            f"🦹 **By (secret) order of the King**, {user.mention} is now the **Kidnapper**!\n"
-            f"-# They can `/kidnap` people for ransom. Lock your doors. 🚐")
 
     @king.command(name="free", description="Release a hostage right now")
     async def free(self, interaction: discord.Interaction, user: discord.Member):

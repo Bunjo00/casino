@@ -1,4 +1,4 @@
-"""🦹 The Kidnapper: the King appoints one (/king kidnapper). They can /kidnap people for ransom.
+"""🦹 The Kidnapper: the King hires one (/king assign → Kidnapper). They can /kidnap people for ransom.
 
 - The victim gets 20 seconds to RUN, FIGHT BACK, or freeze.
 - Kidnapped = a funny hostage role, no gambling/daily/give ("no Wi-Fi in the trunk"), and if they're in voice
