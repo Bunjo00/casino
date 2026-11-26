@@ -108,6 +108,10 @@ async def send(interaction, edit=False, **kwargs):
     if edit:
         await interaction.response.edit_message(**kwargs)
         return interaction.message
+    if kwargs.get("view") is None:
+        kwargs.pop("view", None)  # (a new message can't take view=None, only "no view at all")
+    if kwargs.get("content", 0) is None:
+        kwargs.pop("content")
     await interaction.response.send_message(**kwargs)
     return await interaction.original_response()
 
