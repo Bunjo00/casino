@@ -28,7 +28,7 @@ GAMES = """**🎰 Casino**
 **🎉 Party**
 `/truthordare` · `/wouldyourather` · `/rob` 🦹 steal coins · `/steal` 🦹 steal a role (might backfire)
 **💰 Money**
-`/balance` · `/daily` · `/weekly` · `/give` · `/leaderboard` · `/profile` · `/shop` · `/buy`
+`/balance` · `/daily` · `/weekly` · `/give` · `/leaderboard` · `/profile` · `/shop` · `/buy` · `/locked` 🔒
 -# Bets: type a number, `5k`, `half` or `all`"""
 
 
