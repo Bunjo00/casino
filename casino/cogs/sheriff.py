@@ -207,6 +207,8 @@ class Sheriff(commands.Cog):
                 cell = await guild.create_voice_channel(JAIL_NAME, reason="Somebody got arrested", overwrites={
                     guild.default_role: discord.PermissionOverwrite(connect=False),
                     guild.me: discord.PermissionOverwrite(connect=True, move_members=True, view_channel=True)})
+                data().setdefault("made_cells", []).append(cell.id)
+                save()
             if prisoner:
                 await cell.set_permissions(prisoner, connect=True, view_channel=True)
         except discord.HTTPException:
@@ -215,6 +217,10 @@ class Sheriff(commands.Cog):
 
     async def tidy_cell(self, guild):
         cell = discord.utils.get(guild.voice_channels, name=JAIL_NAME)
+        if cell and cell.id == data()["county"].get(str(guild.id)):
+            return  # (the King picked this channel: never delete it)
+        if cell and getattr(cell, "created_at", None) and cell.id not in data().setdefault("made_cells", []):
+            return  # (not one Gester made itself)
         if cell and not cell.members and not any(j["guild"] == guild.id for j in data()["jail"].values()):
             try:
                 await cell.delete(reason="The jail is empty")
