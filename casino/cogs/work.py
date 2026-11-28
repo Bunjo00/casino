@@ -128,6 +128,13 @@ class Work(commands.Cog):
                 color=RED, title="💻 TRACE DETECTED",
                 description=f"{interaction.user.mention}'s hack got traced! **No pay**, and it's on your record now. 👮\n"
                             f"-# Better hope the Sheriff isn't watching `/wanted`..."))
+        from .witch import use_curse
+        if use_curse(uid, "butter"):
+            p["shifts"][key] = p["shifts"].get(key, 0) + 1
+            bank.dirty = True
+            return await interaction.response.send_message(
+                f"🧈 {interaction.user.mention} worked a whole shift... and the paycheck **slipped right out of their "
+                f"hands** into a drain. **+🪙 0**. (Cursed by the Witch 🧙‍♀️)")
         event = ""
         if random.random() < S("WORK_EVENT_CHANCE", 0.15):
             weights = [w for w, _, _ in EVENTS]

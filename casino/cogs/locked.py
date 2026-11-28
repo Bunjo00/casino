@@ -22,6 +22,7 @@ JOB_ONLY = {
     "tax": "🧾 Tax Collector", "taxday": "🧾 Tax Collector",
     "kidnap": "🦹 Kidnapper",
     "arrest": "👮 Sheriff",
+    "curse": "🧙‍♀️ Witch", "brew": "🧙‍♀️ Witch", "uncurse": "🧙‍♀️ Witch",
     "investigate": "🕵️ Spy", "tip": "🕵️ Spy", "lines": "🔒 In Jail",
 }
 CHECKED_IN_CODE = {"execute": "Ban Members", "pardon": "Ban Members"}

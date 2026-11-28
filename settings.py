@@ -151,3 +151,9 @@ SHIELD_MINUTES = 60           # how long a 🛡️ Shield lasts
 LOCKPICK_BONUS = 0.35         # 🔓 Lockpick adds this to the /steal chance
 LUCKY_BONUS = 10              # 🍀 Lucky charm: +this % on your next win
 ACHIEVEMENTS = True           # badges + rewards (announced in the shop channel: /king here)
+
+# ---------- 🧙‍♀️ Witch (/king assign witch) ----------
+WITCH_ROLE = "🧙‍♀️ Witch"
+CURSE_MINUTES = 30            # how long a curse lasts (🐸 frog nickname, 💀 hex, 🧈 butterfingers)
+CURSE_COOLDOWN_MINUTES = 60   # the witch waits this long between curses
+BREW_HOURS = 2                # one potion every this many hours (🧪 luck, 👻 invisibility, 💚 antidote)

@@ -34,8 +34,8 @@ from ..ui import GOLD, RED, coins, oops
 
 S = lambda name, default: getattr(config, name, default)  # noqa: E731
 CRIME_NAMES = {"rob": "🦹 robbery", "steal": "🎭 role theft", "kidnap": "🚐 kidnapping", "ransom": "💰 ransom money",
-               "hack": "💻 hacking"}
-LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers"}
+               "hack": "💻 hacking", "witchcraft": "🧙‍♀️ witchcraft"}
+LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers", "witchcraft": "curse people"}
 JAIL_NAME = "🔒 County Jail"
 
 
@@ -497,7 +497,7 @@ class Sheriff(commands.Cog):
                                                           "🕵️ You followed the wrong person for an hour. It was a mailman."]))
         thief_id, c = latest
         from .items import take_item
-        if take_item(thief_id, "disguise"):  # (the thief bought a disguise: wasted trip)
+        if take_item(thief_id, "disguise") or take_item(thief_id, "invis"):  # (the thief bought a disguise: wasted trip)
             return await oops(interaction, "🕵️ You followed a suspect for an hour... it was someone in a really good "
                                            "🕶️ disguise. The trail went cold.")
         thief = interaction.guild.get_member(thief_id)

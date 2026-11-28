@@ -31,12 +31,21 @@ ITEMS = {
 }
 
 
+# 🧙‍♀️ potions: only the Witch can make them (/brew), then sell or give them away (/giveitem)
+POTIONS = {
+    "luckpotion": ("🧪", "Luck potion", 0, "/use it: +25% on your next win"),
+    "invis": ("👻", "Invisibility potion", 0, "the Spy's next investigation of you fails (used automatically)"),
+    "antidote": ("💚", "Antidote", 0, "/use it to break a curse on you"),
+}
+ALL = {**ITEMS, **POTIONS}
+
+
 def price(key):
     return S("ITEM_PRICES", {}).get(key, ITEMS[key][2])
 
 
 def label(key):
-    return f"{ITEMS[key][0]} {ITEMS[key][1]}"
+    return f"{ALL[key][0]} {ALL[key][1]}"
 
 
 def inv(uid):
@@ -78,10 +87,13 @@ def shield_message(member):
 
 
 def charm_hook(uid, bet, payout):
-    """Lucky charm: +LUCKY_BONUS% of the winnings, once."""
-    if payout > bet and effects(uid).pop("charm", None):
-        bank.add(uid, max(1, (payout - bet) * S("LUCKY_BONUS", 10) // 100))
-        bank.dirty = True
+    """Lucky charm (+LUCKY_BONUS%) or luck potion (+25%) on the next win, once."""
+    if payout > bet:
+        luck = effects(uid).pop("charm", None)
+        if luck:
+            pct = S("LUCKY_BONUS", 10) if luck is True else int(luck)
+            bank.add(uid, max(1, (payout - bet) * pct // 100))
+            bank.dirty = True
 
 
 class Items(commands.Cog):
@@ -95,18 +107,22 @@ class Items(commands.Cog):
     @app_commands.command(name="inventory", description="🎒 Your items")
     async def inventory(self, interaction: discord.Interaction, user: discord.Member = None):
         user = user or interaction.user
-        lines = [f"{label(k)} ×{n}" for k, n in inv(user.id).items() if k in ITEMS]
+        lines = [f"{label(k)} ×{n}" for k, n in inv(user.id).items() if k in ALL]
         if shielded(user.id):
             lines.append(f"🛡️ *shield up: {shielded(user.id) // 60 + 1} min left*")
         if effects(user.id).get("charm"):
-            lines.append("🍀 *lucky charm active (next win)*")
+            lines.append(f"🍀 *luck active: +{effects(user.id)['charm'] if effects(user.id)['charm'] is not True else 10}% on your next win*")
+        from .witch import curse_of
+        c = curse_of(user.id)
+        if c:
+            lines.append(f"🧙‍♀️ *cursed: {c['label']}*")
         embed = discord.Embed(title=f"🎒 {user.display_name}'s stuff", color=GOLD,
                               description="\n".join(lines) or "Empty. Just lint and a bus ticket. `/shop`")
         await interaction.response.send_message(embed=embed, ephemeral=user.id == interaction.user.id)
 
     @app_commands.command(name="use", description="🎒 Use an item (jail card, lucky charm)")
-    @app_commands.choices(item=[app_commands.Choice(name=label("jailcard"), value="jailcard"),
-                                app_commands.Choice(name=label("charm"), value="charm")])
+    @app_commands.choices(item=[app_commands.Choice(name=label(k), value=k)
+                                for k in ("jailcard", "charm", "luckpotion", "antidote")])
     async def use(self, interaction: discord.Interaction, item: app_commands.Choice[str]):
         uid = interaction.user.id
         if not has(uid, item.value):
@@ -123,12 +139,34 @@ class Items(commands.Cog):
                 await cog.release(j["guild"], uid, None)
             from . import badges
             badges.unlock(uid, "card")
+        elif item.value == "antidote":
+            from .witch import curse_of
+            if not curse_of(uid):
+                return await oops(interaction, "💚 You're not cursed. Save it for when the Witch gets you.")
+            take_item(uid, "antidote")
+            cog = self.bot.get_cog("Witch")
+            if cog:
+                await cog.lift(interaction.guild, uid)
+            await interaction.response.send_message(f"💚 {interaction.user.mention} drank an **Antidote**. The curse is broken! ✨")
         else:
             if effects(uid).get("charm"):
-                return await oops(interaction, "🍀 You already have a lucky charm going.")
-            take_item(uid, "charm")
-            effects(uid)["charm"] = True
-            await interaction.response.send_message("🍀 Lucky charm active: +10% on your next win.", ephemeral=True)
+                return await oops(interaction, "🍀 You already have some luck going. One at a time!")
+            take_item(uid, item.value)
+            pct = 25 if item.value == "luckpotion" else S("LUCKY_BONUS", 10)
+            effects(uid)["charm"] = pct
+            await interaction.response.send_message(f"{ALL[item.value][0]} Luck active: +{pct}% on your next win.",
+                                                    ephemeral=True)
+
+    @app_commands.command(name="giveitem", description="🎁 Give (or sell) an item to someone")
+    @app_commands.choices(item=[app_commands.Choice(name=label(k), value=k) for k in ALL])
+    async def giveitem(self, interaction: discord.Interaction, user: discord.Member, item: app_commands.Choice[str]):
+        uid = interaction.user.id
+        if user.bot or user.id == uid:
+            return await oops(interaction, "🤨 Pick a real person.")
+        if not take_item(uid, item.value):
+            return await oops(interaction, f"🎒 You don't have a {label(item.value)}.")
+        give_item(user.id, item.value)
+        await interaction.response.send_message(f"🎁 {interaction.user.mention} gave {user.mention} a **{label(item.value)}**!")
 
 
 async def buy_item(interaction, key):

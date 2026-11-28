@@ -42,6 +42,10 @@ JOBS = {
     "spy": {"title": "Spy", "emoji": "🕵️", "setting": "SPY_ROLE", "color": 0x2F3136, "secret": True,
             "announce": "🕵️ {user}, you are now the King's **Spy**. Tell no one. 🤫\n"
                         "-# `/investigate @victim` finds out who robbed them · `/tip @thief` tells the Sheriff (you get a cut)"},
+    "witch": {"title": "Witch", "emoji": "🧙‍♀️", "setting": "WITCH_ROLE", "color": 0x8E44AD,
+              "announce": "🧙‍♀️ **By order of the King**, {user} is now the **Witch**!\n"
+                          "-# `/curse` people (🐸 frog, 💀 hex, 🧈 butterfingers), `/brew` potions, `/uncurse` for a price. "
+                          "Witchcraft is still a crime though... 👮🔥"},
     "kidnapper": {"title": "Kidnapper", "emoji": "🦹", "setting": "KIDNAPPER_ROLE", "color": 0x2C2F33,
                   "announce": "🦹 **By (secret) order of the King**, {user} is now the **Kidnapper**!\n"
                               "-# They can `/kidnap` people for ransom. Lock your doors. 🚐"},
@@ -58,7 +62,8 @@ FEATURES = {
     "steal": ("🎭 Role stealing", {"steal"}),
     "jailchat": ("💬 Jail chat only", set()),
     "work": ("💼 Careers & /work", {"work", "career"}),
-    "items": ("🎒 Shop items", {"use"}),
+    "items": ("🎒 Shop items", {"use", "giveitem"}),
+    "witch": ("🧙‍♀️ Witch", {"curse", "brew", "uncurse"}),
 }
 
 
@@ -82,7 +87,7 @@ def blocked_by(guild_id, command_name):
 # Areas: "/king here area:🛒 Shop" inside a channel = those commands only work there (and Gester posts there)
 AREAS = {
     "casino": ("🎰 Casino games", set()),  # (uses the casino channel list, like /casino channel)
-    "shop": ("🛒 Shop & badges", {"shop", "buy", "inventory", "use", "badges"}),
+    "shop": ("🛒 Shop & badges", {"shop", "buy", "inventory", "use", "badges", "giveitem"}),
     "work": ("💼 Career center", {"work", "career"}),
     "court": ("👑 Royal court", {"jobs", "treasury"}),
     "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
@@ -251,7 +256,7 @@ class Kingdom(commands.Cog):
         embed = discord.Embed(title="👑 The Royal Court", color=GOLD,
                               description=f"👑 **King:** {king.mention if king else 'the server owner'}")
         powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`",
-                  "spy": "`/investigate` · `/tip`"}
+                  "spy": "`/investigate` · `/tip`", "witch": "`/curse` · `/brew` · `/uncurse`"}
         for key, info in JOBS.items():
             role = discord.utils.get(guild.roles, name=job_role_name(key))
             holders = [m.mention for m in role.members] if role else []

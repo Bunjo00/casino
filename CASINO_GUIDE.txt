@@ -138,3 +138,13 @@ Or sell the secret to the victim, or blackmail the thief (/give). 🤫
 
 🏅 ACHIEVEMENTS
 22 badges that unlock by themselves and pay a reward (posted in the shop channel). /badges [@person] · on /profile too
+
+
+🧙‍♀️ THE WITCH  (/king assign witch @person)
+/curse <@person>              (Witch) a random 30-min curse, once an hour:
+                                🐸 Frog (nickname becomes "🐸 name") · 💀 Hex (next win pays half) · 🧈 Butterfingers (next /work pays 0)
+                              Shields block it. Can't curse the King. Witchcraft is a crime (👮 witch hunt!)
+/brew                         (Witch) a random potion every 2h: 🧪 Luck potion (+25% next win) · 👻 Invisibility (Spy fails) · 💚 Antidote
+/uncurse <@person>            (Witch) lift a curse (charge them with /give... or don't)
+/giveitem <@person> <item>    anyone: give or sell an item/potion
+Gester needs Manage Nicknames for the frog curse.
