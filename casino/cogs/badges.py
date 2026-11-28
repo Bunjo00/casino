@@ -144,7 +144,7 @@ class Badges(commands.Cog):
                 member = guild.get_member(int(uid))
                 if not member:
                     continue
-                channel = area_channel(guild, "shop")
+                channel = area_channel(guild, "badges") or area_channel(guild, "shop")
                 if channel is None:
                     ids = sorted(bank.channels(guild.id))
                     channel = guild.get_channel(ids[0]) if ids else None

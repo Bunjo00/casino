@@ -106,7 +106,8 @@ Or sell the secret to the victim, or blackmail the thief (/give). 🤫
 
 
 📍 WHERE THINGS GO  (King: go INTO a channel and type this)
-/king here area:🛒 Shop & badges     /shop /buy /inventory /use /badges only work there + badge news is posted there
+/king here area:🛒 Shop             /shop /buy /inventory /use /giveitem only work there
+/king here area:🏅 Achievements     /badges only works there + badge unlocks are posted there
 /king here area:💼 Career center     /career /work only work there
 /king here area:👑 Royal court       /jobs /treasury only work there + royal payday is posted there
 /king here area:🔒 Jail chat         /lines /bail /jail only work there + prisoners can only talk there

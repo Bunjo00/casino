@@ -87,7 +87,8 @@ def blocked_by(guild_id, command_name):
 # Areas: "/king here area:🛒 Shop" inside a channel = those commands only work there (and Gester posts there)
 AREAS = {
     "casino": ("🎰 Casino games", set()),  # (uses the casino channel list, like /casino channel)
-    "shop": ("🛒 Shop & badges", {"shop", "buy", "inventory", "use", "badges", "giveitem"}),
+    "shop": ("🛒 Shop", {"shop", "buy", "inventory", "use", "giveitem"}),
+    "badges": ("🏅 Achievements", {"badges"}),
     "work": ("💼 Career center", {"work", "career"}),
     "court": ("👑 Royal court", {"jobs", "treasury"}),
     "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
