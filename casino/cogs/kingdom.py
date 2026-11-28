@@ -435,6 +435,54 @@ class Kingdom(commands.Cog):
             f"📍 This is now the **{label}**!" + (f"\n-# {' · '.join('/' + c for c in sorted(cmds))} only work here now."
                                                   if cmds else "\n-# Casino games only work here now."), ephemeral=True)
 
+    @king.command(name="reset", description="Reset cooldowns (one kind or everything, one person or everyone)")
+    @app_commands.describe(what="Which cooldown", user="Only this person (empty = everyone)")
+    @app_commands.choices(what=[app_commands.Choice(name=n, value=v) for n, v in [
+        ("⚡ Everything (not daily)", "all"), ("💼 /work", "work"), ("💰 /rob", "rob"), ("🎭 /steal", "steal"),
+        ("🦹 /kidnap", "kidnap"), ("🦸 /rescue", "rescue"), ("🧙‍♀️ /curse", "curse"), ("🫕 /brew", "brew"),
+        ("🕵️ /investigate", "investigate"), ("👮 /arrest", "arrest"), ("🎁 /daily + /weekly", "daily")]])
+    async def reset(self, interaction: discord.Interaction, what: app_commands.Choice[str], user: discord.Member = None):
+        from . import kidnap, sheriff, steal, witch, work
+        kinds = ["work", "rob", "steal", "kidnap", "rescue", "curse", "brew", "investigate", "arrest"] \
+            if what.value == "all" else [what.value]
+        uid = str(user.id) if user else None
+
+        def clear(d):  # {user id: time} -> forget one person, or everyone
+            if uid:
+                d.pop(uid, None)
+            else:
+                d.clear()
+
+        for k in kinds:
+            if k == "work":
+                for key, p in work.data()["people"].items():
+                    if not uid or key == uid:
+                        p["last"] = 0
+            elif k in ("rob", "daily"):
+                fields = ["last_rob"] if k == "rob" else ["last_daily", "last_weekly"]
+                for key, u in bank.data["users"].items():
+                    if not uid or key == uid:
+                        for f in fields:
+                            u[f] = 0
+            elif k == "steal":
+                clear(steal.steal_data()["last"])
+            elif k == "kidnap":
+                clear(kidnap.data()["cooldown"])
+            elif k == "rescue":
+                clear(kidnap.data()["rescue_last"])
+            elif k == "curse":
+                clear(witch.data()["last_curse"])
+            elif k == "brew":
+                clear(witch.data()["last_brew"])
+            elif k == "investigate":
+                clear(sheriff.data()["last_spy"])
+            elif k == "arrest":
+                clear(sheriff.data()["last_arrest"])
+        bank.dirty = True
+        await interaction.response.send_message(
+            f"⏱️ **{what.name}** cooldown reset for {user.mention if user else '**everyone**'}. Go wild. 👑",
+            allowed_mentions=discord.AllowedMentions.none())
+
     @king.command(name="toggle", description="Switch role powers on/off (taxes, kidnapping, sheriff, spy, robbing...)")
     @app_commands.describe(feature="Which one (or everything)", state="On or off (empty = show what's on)")
     @app_commands.choices(feature=[app_commands.Choice(name="⚡ Everything", value="all")] +

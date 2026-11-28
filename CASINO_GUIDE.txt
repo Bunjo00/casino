@@ -93,6 +93,7 @@ In jail: no games, rob, steal, kidnap, daily, give. In voice = dragged into 🔒
 Ways out:  wait 30 min  ·  /lines (type "I will not rob people again #1234": every line = 3 min off)  ·  /bail
 /bail [@person]               pay 2x the fine (to the treasury). Pay for a friend too
 /jail                         who's locked up
+/king reset what: [user:]      (King) reset cooldowns: one kind or ⚡ everything, one person or everyone
 /king toggle [feature] [on/off]  (King) switch off taxes, kidnapping, sheriff, spy, robbing, stealing, jail chat
                               or ⚡ everything. Off = frees all hostages/prisoners. Empty = see what's on
 /king jail voice: chat:       (King) the jail voice channel (default 🔒 County Jail, made automatically) and the
