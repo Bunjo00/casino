@@ -48,6 +48,35 @@ JOBS = {
 }
 
 
+# Things the King can switch off with /king toggle (feature -> (label, the commands it blocks))
+FEATURES = {
+    "tax": ("🧾 Taxes", {"tax", "taxday"}),
+    "kidnap": ("🦹 Kidnapping", {"kidnap"}),
+    "sheriff": ("👮 Sheriff & jail", {"arrest"}),
+    "spy": ("🕵️ Spy", {"investigate", "tip"}),
+    "rob": ("💰 Robbing", {"rob"}),
+    "steal": ("🎭 Role stealing", {"steal"}),
+    "jailchat": ("💬 Jail chat only", set()),
+}
+
+
+def switches(guild_id):
+    return bank.data.setdefault("switches", {}).setdefault(str(guild_id), {})
+
+
+def is_on(guild_id, feature):
+    s = switches(guild_id)
+    return s.get("all", True) and s.get(feature, True)
+
+
+def blocked_by(guild_id, command_name):
+    """The label of the switched-off feature this command belongs to, or None."""
+    for key, (label, cmds) in FEATURES.items():
+        if command_name in cmds and not is_on(guild_id, key):
+            return label
+    return None
+
+
 def job_role_name(job):
     info = JOBS[job]
     return S(info["setting"], f"{info['emoji']} {info['title']}")
@@ -333,6 +362,47 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message("👑 The King intervenes...")
         await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
                                                  f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
+
+    @king.command(name="toggle", description="Switch role powers on/off (taxes, kidnapping, sheriff, spy, robbing...)")
+    @app_commands.describe(feature="Which one (or everything)", state="On or off (empty = show what's on)")
+    @app_commands.choices(feature=[app_commands.Choice(name="⚡ Everything", value="all")] +
+                          [app_commands.Choice(name=label, value=key) for key, (label, _) in FEATURES.items()],
+                          state=[app_commands.Choice(name="✅ On", value="on"), app_commands.Choice(name="⛔ Off", value="off")])
+    async def toggle(self, interaction: discord.Interaction, feature: app_commands.Choice[str] = None,
+                     state: app_commands.Choice[str] = None):
+        gid = interaction.guild_id
+        if feature and state:
+            on = state.value == "on"
+            switches(gid)[feature.value] = on
+            if feature.value == "all" and on:
+                switches(gid).clear()  # ("everything on" = really everything)
+            bank.dirty = True
+            freed = []
+            if not on and feature.value in ("all", "kidnap"):
+                from .kidnap import data as kidnap_data
+                cog = self.bot.get_cog("Kidnap")
+                for vid, rec in list(kidnap_data()["held"].items()):
+                    if rec["guild"] == gid and cog:
+                        await cog.release(interaction.guild, vid, f"🕊️ The King banned kidnapping. "
+                                                                  f"**{rec.get('name', 'The hostage')}** is free!")
+                        freed.append(rec.get("name", "a hostage"))
+            if not on and feature.value in ("all", "sheriff"):
+                from .sheriff import data as sheriff_data
+                cog = self.bot.get_cog("Sheriff")
+                for uid, j in list(sheriff_data()["jail"].items()):
+                    if j["guild"] == gid and cog:
+                        await cog.release(gid, uid, None)
+                        freed.append(j.get("name", "a prisoner"))
+            label = "Everything" if feature.value == "all" else FEATURES[feature.value][0]
+            text = (f"✅ **{label}** is back on." if on else f"⛔ **{label}** is switched off by royal decree.")
+            if freed:
+                text += f"\n🕊️ Freed: {', '.join(freed)}"
+            return await interaction.response.send_message(text)
+        everything = switches(gid).get("all", True)
+        lines = [f"{'✅' if everything and switches(gid).get(k, True) else '⛔'} {label}" for k, (label, _) in FEATURES.items()]
+        await interaction.response.send_message(
+            ("" if everything else "⛔ **Everything is switched off.**\n") + "\n".join(lines)
+            + "\n-# `/king toggle feature: state:` to change", ephemeral=True)
 
     @king.command(name="jail", description="Pick the jail voice channel and/or the jail text chat")
     @app_commands.describe(voice="Voice channel prisoners get dragged into (empty = 🔒 County Jail, made automatically)",

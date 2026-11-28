@@ -56,6 +56,10 @@ async def only_way_out(interaction):
     from casino.cogs.kidnap import held
     from casino.cogs.sheriff import jail_message, jailed
     uid = interaction.user.id
+    from casino.cogs.kingdom import blocked_by
+    off = blocked_by(interaction.guild_id, name) if interaction.guild_id else None
+    if off:
+        raise CasinoError(f"⛔ The King has switched off **{off}** for now.")
     if jailed(uid) and name not in JAIL_ALLOWED:
         raise CasinoError(jail_message(uid))
     if held(uid) and name not in HOSTAGE_ALLOWED:

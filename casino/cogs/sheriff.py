@@ -241,6 +241,9 @@ class Sheriff(commands.Cog):
         """Prisoners can only talk in the jail chat (if the King picked one with /king jail chat:)."""
         if message.author.bot or not message.guild or not S("JAIL_CHAT_ONLY", True) or not jailed(message.author.id):
             return
+        from .kingdom import is_on
+        if not is_on(message.guild.id, "jailchat") or not is_on(message.guild.id, "sheriff"):
+            return
         cell = self.jail_chat(message.guild)
         if not cell or message.channel.id == cell.id:
             return
