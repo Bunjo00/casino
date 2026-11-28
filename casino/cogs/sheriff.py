@@ -40,7 +40,7 @@ JAIL_NAME = "🔒 County Jail"
 
 def data():
     d = bank.data.setdefault("sheriff", {})
-    for key in ("jail", "crimes", "last_arrest", "county", "intel", "tips", "last_spy"):
+    for key in ("jail", "crimes", "last_arrest", "county", "intel", "tips", "last_spy", "jailchat"):
         d.setdefault(key, {})
     return d
 
@@ -108,6 +108,7 @@ def jail_message(uid):
 
 
 _lines = {}  # user id -> the line they have to write right now
+_yelled = {}  # user id -> when they were last told to use the jail chat
 
 
 def new_line(uid):
@@ -232,6 +233,32 @@ class Sheriff(commands.Cog):
                 return False
         return cell
 
+    def jail_chat(self, guild):
+        return guild.get_channel(data()["jailchat"].get(str(guild.id), 0))
+
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        """Prisoners can only talk in the jail chat (if the King picked one with /king jail chat:)."""
+        if message.author.bot or not message.guild or not S("JAIL_CHAT_ONLY", True) or not jailed(message.author.id):
+            return
+        cell = self.jail_chat(message.guild)
+        if not cell or message.channel.id == cell.id:
+            return
+        try:
+            await message.delete()
+        except discord.HTTPException:
+            return  # (no Manage Messages)
+        if time.time() - _yelled.get(message.author.id, 0) > 60:
+            _yelled[message.author.id] = time.time()
+            try:
+                await message.channel.send(random.choice([
+                    f"🔒 {message.author.mention} tried to yell through the bars. Prisoners talk in {cell.mention}.",
+                    f"👮 Back in your cell, {message.author.mention}. You can talk in {cell.mention}.",
+                    f"🥄 {message.author.mention} slipped a note under the door. The guard ate it. Use {cell.mention}."]),
+                    delete_after=15)
+            except discord.HTTPException:
+                pass
+
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
         j = jailed(member.id)
@@ -347,6 +374,14 @@ class Sheriff(commands.Cog):
                                           f"**Ways out:** wait · `/lines` (write ~{lines} lines) · `/bail` "
                                           f"({coins(data()['jail'][str(suspect.id)]['bail'])})")
         await interaction.response.send_message(content=suspect.mention, embed=embed)
+        chat = self.jail_chat(guild)
+        if chat:
+            try:
+                await chat.send(f"🔒 **Welcome to County Jail, {suspect.mention}!** You'll be talking in here for a while.\n"
+                                f"Ways out: wait <t:{int(now + minutes * 60)}:R> · `/lines` · `/bail`\n"
+                                f"-# Visitors welcome. Feeding the prisoners is not.")
+            except discord.HTTPException:
+                pass
         cell = await self.lock_up(suspect)
         if cell:
             await interaction.followup.send(f"🚔 {suspect.display_name} has been thrown into **{cell.name}**.",

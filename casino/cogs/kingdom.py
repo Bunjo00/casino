@@ -334,18 +334,28 @@ class Kingdom(commands.Cog):
         await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
                                                  f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
 
-    @king.command(name="jail", description="Pick the voice channel prisoners get locked in (empty = 🔒 County Jail)")
-    async def jail_channel(self, interaction: discord.Interaction, channel: discord.VoiceChannel = None):
+    @king.command(name="jail", description="Pick the jail voice channel and/or the jail text chat")
+    @app_commands.describe(voice="Voice channel prisoners get dragged into (empty = 🔒 County Jail, made automatically)",
+                           chat="Text channel prisoners have to talk in while they're inside")
+    async def jail_channel(self, interaction: discord.Interaction, voice: discord.VoiceChannel = None,
+                           chat: discord.TextChannel = None):
         from .sheriff import data as sheriff_data
-        county = sheriff_data()["county"]
-        if channel:
-            county[str(interaction.guild_id)] = channel.id
-        else:
-            county.pop(str(interaction.guild_id), None)
+        d, gid = sheriff_data(), str(interaction.guild_id)
+        if not voice and not chat:
+            d["county"].pop(gid, None)
+            d["jailchat"].pop(gid, None)
+            bank.dirty = True
+            return await interaction.response.send_message(
+                "🔒 Reset: prisoners go to **🔒 County Jail** in voice, and can talk anywhere.", ephemeral=True)
+        if voice:
+            d["county"][gid] = voice.id
+        if chat:
+            d["jailchat"][gid] = chat.id
         bank.dirty = True
         await interaction.response.send_message(
-            f"🔒 Prisoners will be locked in **{channel.name}**." if channel else
-            "🔒 Prisoners go to **🔒 County Jail** (made automatically when someone's arrested).", ephemeral=True)
+            "🔒 Done!" + (f"\n🔊 Prisoners in voice get dragged into **{voice.name}**." if voice else "")
+            + (f"\n💬 Prisoners can only talk in {chat.mention} (I delete their messages anywhere else). "
+               "Give me **Manage Messages** for that." if chat else ""), ephemeral=True)
 
     @king.command(name="hideout", description="Pick the voice channel hostages get dragged into (empty = 🚐 The Van)")
     async def hideout(self, interaction: discord.Interaction, channel: discord.VoiceChannel = None):

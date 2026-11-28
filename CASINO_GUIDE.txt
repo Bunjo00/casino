@@ -93,7 +93,8 @@ In jail: no games, rob, steal, kidnap, daily, give. In voice = dragged into 🔒
 Ways out:  wait 30 min  ·  /lines (type "I will not rob people again #1234": every line = 3 min off)  ·  /bail
 /bail [@person]               pay 2x the fine (to the treasury). Pay for a friend too
 /jail                         who's locked up
-/king jail [#voice]           (King) pick the jail voice channel (empty = 🔒 County Jail, made automatically)
+/king jail voice: chat:       (King) the jail voice channel (default 🔒 County Jail, made automatically) and the
+                              jail text chat (prisoners can only talk there). Empty = reset
 
 🕵️ THE SPY  (/king assign spy @person, a SECRET job: only the King and the spy know)
 /investigate <@victim>        (Spy) find out who robbed them (70%). Only you see the answer

@@ -108,6 +108,7 @@ CRIME_MEMORY_HOURS = 24       # how long a crime stays on someone's record (/wan
 BAIL_MIN = 200                # bail = 2x the fine, at least this
 SHERIFF_RESCUE_CHANCE = 0.8   # the Sheriff's /rescue success chance (everyone else: RESCUE_CHANCE)
 LINE_MINUTES = 3              # /lines in jail: every correct line takes this many minutes off
+JAIL_CHAT_ONLY = True         # prisoners can only talk in the jail chat (/king jail chat:#channel). False = anywhere
 
 # ---------- 🕵️ Spy + secret crimes (/king assign spy) ----------
 SECRET_CRIMES = True          # robberies and role thefts are anonymous ("someone robbed you!")
