@@ -94,6 +94,19 @@ RESCUE_CHANCE = 0.25          # /rescue success chance
 RESCUE_BOUNTY = 500           # the kidnapper pays the hero this
 RESCUE_FAIL_COST = 100        # a failed hero drops this (the kidnapper picks it up)
 RESCUE_COOLDOWN_MINUTES = 60
+
+# ---------- 👮 Sheriff (/king assign sheriff) ----------
+SHERIFF_ROLE = "👮 Sheriff"
+JAIL_ROLE = "🔒 In Jail"      # given while in jail (made automatically)
+JAIL_MINUTES = 30             # jail time: no games, robbing, stealing, kidnapping, dailies
+JAIL_FINE_PCT = 10            # fine = this % of the criminal's coins...
+JAIL_FINE_MAX = 1000          # ...at most this
+SHERIFF_CUT = 25              # % of the fine the Sheriff keeps (the rest goes to the treasury)
+FALSE_ARREST_PAY = 200        # arresting someone with a clean record: the Sheriff pays them this
+ARREST_COOLDOWN_MINUTES = 10
+CRIME_MEMORY_HOURS = 24       # how long a crime stays on someone's record (/wanted)
+BAIL_MIN = 200                # bail = 2x the fine, at least this
+SHERIFF_RESCUE_CHANCE = 0.8   # the Sheriff's /rescue success chance (everyone else: RESCUE_CHANCE)
 PROOF_OF_LIFE_MINUTES = 30    # funny hostage updates this often
 
 # ---------- role stealing (/steal) ----------

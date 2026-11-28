@@ -36,6 +36,9 @@ JOBS = {
     "tax": {"title": "Tax Collector", "emoji": "🧾", "setting": "TAX_COLLECTOR_ROLE", "color": 0x1ABC9C,
             "announce": "📜 **By order of the King**, {user} is now the **🧾 Tax Collector**!\n"
                         "-# They can `/tax` people and call `/taxday`. They keep {cut}% of everything. Be afraid."},
+    "sheriff": {"title": "Sheriff", "emoji": "👮", "setting": "SHERIFF_ROLE", "color": 0x3498DB,
+                "announce": "👮 **By order of the King**, {user} is now the **Sheriff**!\n"
+                            "-# They can `/arrest` robbers and kidnappers (see `/wanted`). Crime doesn't pay anymore. 🤠"},
     "kidnapper": {"title": "Kidnapper", "emoji": "🦹", "setting": "KIDNAPPER_ROLE", "color": 0x2C2F33,
                   "announce": "🦹 **By (secret) order of the King**, {user} is now the **Kidnapper**!\n"
                               "-# They can `/kidnap` people for ransom. Lock your doors. 🚐"},

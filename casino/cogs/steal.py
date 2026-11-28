@@ -93,6 +93,8 @@ class Steal(commands.Cog):
                                                 allowed_mentions=discord.AllowedMentions.none())
         await asyncio.sleep(2.5)  # suspense
         if random.random() < S("STEAL_CHANCE", 0.35):
+            from .sheriff import log_crime
+            log_crime(thief.id, "steal")
             try:
                 await victim.remove_roles(target, reason=f"Stolen by {thief}")
                 await thief.add_roles(target, reason=f"Stole it from {victim}")

@@ -63,7 +63,10 @@ def held(uid):
 
 
 def held_message(uid):
-    """For other commands: a reason they can't play, or None."""
+    """For other commands: a reason they can't play (kidnapped or in jail), or None."""
+    from .sheriff import jail_message
+    if jail_message(uid):
+        return jail_message(uid)
     h = held(uid)
     if not h:
         return None
@@ -227,6 +230,8 @@ class Kidnap(commands.Cog):
                                           "from": from_channel, "channel": channel.id, "proof": time.time(),
                                           "name": victim.display_name, "kname": kidnapper.display_name}
         save()
+        from .sheriff import log_crime
+        log_crime(kidnapper.id, "kidnap")
         text = f"📦 **{victim.mention} has been KIDNAPPED by {kidnapper.mention}!**" + (f" New role: **{role.name}**" if role else "")
         if from_channel:
             spot = await self.hideout(guild, kidnapper, victim)
@@ -302,6 +307,8 @@ class Kidnap(commands.Cog):
         me, guild, now = interaction.user, interaction.guild, time.time()
         if not is_kidnapper(me):
             return await oops(interaction, "🙅 Only the 🦹 Kidnapper can do that. The King hands out the job with `/king assign`.")
+        if held_message(me.id):
+            return await oops(interaction, held_message(me.id))
         if victim.bot or victim.id == me.id:
             return await oops(interaction, "🤨 Pick a real victim.")
         if victim.id == guild.owner_id or victim.id in S("KING_IDS", []):
@@ -350,6 +357,8 @@ class Kidnap(commands.Cog):
         cut = amount * S("RANSOM_TREASURY_CUT", 20) // 100
         bank.add(rec["kidnapper"], amount - cut)
         bank.treasury_add(cut)
+        from .sheriff import log_crime
+        log_crime(rec["kidnapper"], "ransom")
         await interaction.response.send_message(f"💰 {payer.mention} paid **{coins(amount)}**...",
                                                 allowed_mentions=discord.AllowedMentions.none())
         who = "themselves" if payer.id == victim.id else victim.display_name
@@ -374,7 +383,8 @@ class Kidnap(commands.Cog):
         await interaction.response.send_message(f"🦸 {hero.mention} kicks down the door to save {victim.mention}...",
                                                 allowed_mentions=discord.AllowedMentions.none())
         await asyncio.sleep(2.5)
-        if random.random() < S("RESCUE_CHANCE", 0.25):
+        from .sheriff import is_sheriff
+        if random.random() < (S("SHERIFF_RESCUE_CHANCE", 0.8) if is_sheriff(hero) else S("RESCUE_CHANCE", 0.25)):
             bounty = min(S("RESCUE_BOUNTY", 500), bank.balance(rec["kidnapper"]))
             bank.take(rec["kidnapper"], bounty)
             bank.add(hero.id, bounty)

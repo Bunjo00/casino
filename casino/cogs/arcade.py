@@ -622,6 +622,8 @@ class Arcade(commands.Cog):
             loot = min(5000, int(bank.balance(victim.id) * random.uniform(0.05, 0.15)))
             bank.take(victim.id, loot)
             bank.add(thief.id, loot)
+            from .sheriff import log_crime
+            log_crime(thief.id, "rob")
             text = random.choice([f"🦹 {thief.mention} pickpocketed {victim.mention} and got away with **{coins(loot)}**!",
                                   f"💰 {thief.mention} robbed {victim.mention} for **{coins(loot)}**. Smooth.",
                                   f"🏃 {thief.mention} snatched **{coins(loot)}** from {victim.mention} and vanished!"])

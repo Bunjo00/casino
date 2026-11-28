@@ -79,6 +79,15 @@ Can't be kidnapped: the King, the Tax Collector, people under 500 coins, people 
 /king hideout [#voice]        the voice channel hostages get dragged into (empty = 🚐 The Van, made automatically)
 Gester needs: Move Members (+ Manage Channels for 🚐 The Van)
 
+
+👮 THE SHERIFF  (/king assign sheriff @person)
+/wanted                       everyone with a crime on their record (rob, steal, kidnap, ransom; fades after 24h)
+/arrest <@person>             (Sheriff) 30 min in jail + a 10% fine (Sheriff keeps 25%, the rest to the treasury)
+                              Arresting the kidnapper frees their hostage. Arresting someone innocent: the Sheriff pays them 200
+/bail [@person]               get out of jail early (2x the fine, to the treasury). Pay for a friend too
+/jail                         who's locked up
+In jail: no games, rob, steal, kidnap, daily, give. The Sheriff's /rescue works 80% of the time.
+
 ---------- LOANS ----------
 /loan take <amount>           borrow from the bank (+10% interest, 3 days). Limit grows the more you play
 /loan pay [amount]            pay the bank back (empty = as much as you can)

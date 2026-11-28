@@ -21,6 +21,7 @@ S = lambda name, default: getattr(config, name, default)  # noqa: E731
 JOB_ONLY = {
     "tax": "🧾 Tax Collector", "taxday": "🧾 Tax Collector",
     "kidnap": "🦹 Kidnapper",
+    "arrest": "👮 Sheriff",
 }
 CHECKED_IN_CODE = {"execute": "Ban Members", "pardon": "Ban Members"}
 PERMISSION_NAMES = {"manage_guild": "Manage Server", "administrator": "Administrator", "ban_members": "Ban Members"}
