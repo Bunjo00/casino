@@ -232,6 +232,8 @@ class Kidnap(commands.Cog):
         save()
         from .sheriff import log_crime
         log_crime(kidnapper.id, "kidnap", victim.id)
+        from . import badges
+        badges.unlock(victim.id, "hostage")
         text = f"📦 **{victim.mention} has been KIDNAPPED by {kidnapper.mention}!**" + (f" New role: **{role.name}**" if role else "")
         if from_channel:
             spot = await self.hideout(guild, kidnapper, victim)
@@ -317,6 +319,9 @@ class Kidnap(commands.Cog):
             return await oops(interaction, "🧾 The Tax Collector is untouchable. You two are basically coworkers.")
         if held(victim.id):
             return await oops(interaction, f"📦 {victim.display_name} is already kidnapped.")
+        from .items import shield_message, take_item
+        if shield_message(victim):
+            return await oops(interaction, shield_message(victim))
         if any(r["kidnapper"] == me.id for r in data()["held"].values()):
             return await oops(interaction, "🚐 You already have a hostage. One at a time, the van is small.")
         if bank.balance(victim.id) < S("KIDNAP_MIN_BALANCE", 500):
@@ -332,6 +337,10 @@ class Kidnap(commands.Cog):
             return await oops(interaction, f"💸 Renting the van costs {coins(cost)}.")
         data()["cooldown"][str(me.id)] = now
         save()
+        if take_item(victim.id, "smoke"):  # 🧨 smoke bomb: instant escape
+            return await interaction.response.send_message(
+                f"🚐 A white van pulls up next to {victim.mention}... 💨 **SMOKE BOMB!** By the time the smoke clears, "
+                f"{victim.display_name} is gone. {me.mention} paid {coins(cost)} for the van for nothing. 🤡")
         view = Van(self, me, victim, interaction.channel)
         embed = discord.Embed(title="🚐 A suspicious white van pulls up...", color=RED,
                               description=f"{me.mention} jumps out next to {victim.mention}!\n\n"
@@ -388,6 +397,8 @@ class Kidnap(commands.Cog):
             bounty = min(S("RESCUE_BOUNTY", 500), bank.balance(rec["kidnapper"]))
             bank.take(rec["kidnapper"], bounty)
             bank.add(hero.id, bounty)
+            from . import badges
+            badges.unlock(hero.id, "hero")
             await self.release(interaction.guild, victim.id,
                                f"🦸 **HERO!** {hero.display_name} rescued **{victim.display_name}**! "
                                f"{rec['kname']} pays a **{coins(bounty)}** bounty to the hero. 🏆")

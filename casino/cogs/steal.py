@@ -60,6 +60,9 @@ class Steal(commands.Cog):
             return await oops(interaction, held_message(thief.id))
         if victim.bot or victim.id == thief.id:
             return await oops(interaction, "🤨 Pick a real victim.")
+        from .items import shield_message, take_item
+        if shield_message(victim):
+            return await oops(interaction, shield_message(victim))
         data, now = steal_data(), time.time()
         wait = int(data["last"].get(str(thief.id), 0) + S("STEAL_COOLDOWN_MINUTES", 180) * 60 - now)
         if wait > 0:
@@ -105,9 +108,14 @@ class Steal(commands.Cog):
             async def show(**kwargs):
                 await interaction.edit_original_response(**kwargs)
         await asyncio.sleep(2.5)  # suspense
-        if random.random() < S("STEAL_CHANCE", 0.35):
+        chance = S("STEAL_CHANCE", 0.35)
+        if take_item(thief.id, "lockpick"):
+            chance += S("LOCKPICK_BONUS", 0.35)
+        if random.random() < chance:
             from .sheriff import log_crime
             log_crime(thief.id, "steal", victim.id)
+            from . import badges
+            badges.count(thief.id, "heists")
             try:
                 await victim.remove_roles(target, reason=f"Stolen by {thief}")
                 await thief.add_roles(target, reason=f"Stole it from {victim}")

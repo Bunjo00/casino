@@ -57,6 +57,8 @@ FEATURES = {
     "rob": ("💰 Robbing", {"rob"}),
     "steal": ("🎭 Role stealing", {"steal"}),
     "jailchat": ("💬 Jail chat only", set()),
+    "work": ("💼 Careers & /work", {"work", "career"}),
+    "items": ("🎒 Shop items", {"use"}),
 }
 
 
@@ -74,6 +76,38 @@ def blocked_by(guild_id, command_name):
     for key, (label, cmds) in FEATURES.items():
         if command_name in cmds and not is_on(guild_id, key):
             return label
+    return None
+
+
+# Areas: "/king here area:🛒 Shop" inside a channel = those commands only work there (and Gester posts there)
+AREAS = {
+    "casino": ("🎰 Casino games", set()),  # (uses the casino channel list, like /casino channel)
+    "shop": ("🛒 Shop & badges", {"shop", "buy", "inventory", "use", "badges"}),
+    "work": ("💼 Career center", {"work", "career"}),
+    "court": ("👑 Royal court", {"jobs", "treasury"}),
+    "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
+    "icebreaker": ("⛏️ Icebreakers", {"question"}),
+}
+
+
+def areas(guild_id):
+    return bank.data.setdefault("areas", {}).setdefault(str(guild_id), {})
+
+
+def area_channel(guild, area):
+    """The channel the King picked for this area (or None)."""
+    return guild.get_channel(areas(guild.id).get(area, 0)) if guild else None
+
+
+def wrong_area(interaction, command_name):
+    """'🛒 That's over in #shop' if this command belongs in another channel, else None."""
+    if not interaction.guild_id:
+        return None
+    for key, (label, cmds) in AREAS.items():
+        where = areas(interaction.guild_id).get(key)
+        if command_name in cmds and where and interaction.channel_id != where and \
+                getattr(interaction.channel, "parent_id", None) != where:
+            return f"{label.split()[0]} That's over in <#{where}>!"
     return None
 
 
@@ -362,6 +396,39 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message("👑 The King intervenes...")
         await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
                                                  f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
+
+    @king.command(name="here", description="Use INSIDE a channel: make it the shop / career center / court / jail...")
+    @app_commands.describe(area="What this channel is for (empty = see all)", remove="Undo: that area works anywhere again")
+    @app_commands.choices(area=[app_commands.Choice(name=label, value=key) for key, (label, _) in AREAS.items()])
+    async def here(self, interaction: discord.Interaction, area: app_commands.Choice[str] = None, remove: bool = False):
+        gid, ch = interaction.guild_id, interaction.channel
+        a = areas(gid)
+        if area is None:
+            lines = [f"{label}: " + (f"<#{a[key]}>" if a.get(key) else "*anywhere*") for key, (label, _) in AREAS.items()]
+            return await interaction.response.send_message(
+                "**📍 Where things go**\n" + "\n".join(lines) + "\n-# Go to a channel and type `/king here area:...`",
+                ephemeral=True)
+        key, label = area.value, area.name
+        if remove:
+            a.pop(key, None)
+            if key == "casino":
+                bank.data["channels"][str(gid)] = []
+            if key == "jail":
+                from .sheriff import data as sheriff_data
+                sheriff_data()["jailchat"].pop(str(gid), None)
+            bank.dirty = True
+            return await interaction.response.send_message(f"✅ **{label}** works anywhere again.", ephemeral=True)
+        a[key] = ch.id
+        if key == "casino":
+            bank.data["channels"][str(gid)] = [ch.id]  # (games only here)
+        if key == "jail":
+            from .sheriff import data as sheriff_data
+            sheriff_data()["jailchat"][str(gid)] = ch.id  # (prisoners talk here)
+        bank.dirty = True
+        cmds = AREAS[key][1]
+        await interaction.response.send_message(
+            f"📍 This is now the **{label}**!" + (f"\n-# {' · '.join('/' + c for c in sorted(cmds))} only work here now."
+                                                  if cmds else "\n-# Casino games only work here now."), ephemeral=True)
 
     @king.command(name="toggle", description="Switch role powers on/off (taxes, kidnapping, sheriff, spy, robbing...)")
     @app_commands.describe(feature="Which one (or everything)", state="On or off (empty = show what's on)")

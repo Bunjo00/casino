@@ -33,8 +33,9 @@ from ..bank import bank
 from ..ui import GOLD, RED, coins, oops
 
 S = lambda name, default: getattr(config, name, default)  # noqa: E731
-CRIME_NAMES = {"rob": "🦹 robbery", "steal": "🎭 role theft", "kidnap": "🚐 kidnapping", "ransom": "💰 ransom money"}
-LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money"}
+CRIME_NAMES = {"rob": "🦹 robbery", "steal": "🎭 role theft", "kidnap": "🚐 kidnapping", "ransom": "💰 ransom money",
+               "hack": "💻 hacking"}
+LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers"}
 JAIL_NAME = "🔒 County Jail"
 
 
@@ -144,6 +145,8 @@ class LineBox(discord.ui.Modal):
         save()
         if j["until"] <= time.time():
             await interaction.response.send_message("🔓 That's enough lines. You're free! Go and sin no more.", ephemeral=True)
+            from . import badges
+            badges.unlock(self.uid, "bart")
             return await self.cog.release(j["guild"], self.uid, f"✍️ **{j['name']}** wrote **{j['lines']} lines** and got "
                                                                 f"out of jail early. Their hand hurts. 🖐️")
         left = int(j["until"] - time.time()) // 60 + 1
@@ -372,6 +375,9 @@ class Sheriff(commands.Cog):
         data()["crimes"].pop(str(suspect.id), None)  # (their record is paid for)
         save()
         await self.set_jail_role(guild, suspect, True)
+        from . import badges
+        badges.count(cop.id, "arrests")
+        badges.count(suspect.id, "jailed")
         lines = -(-minutes // S("LINE_MINUTES", 3))
         embed = discord.Embed(title="🚨 ARRESTED!", color=RED,
                               description=f"👮 {cop.mention} cuffs {suspect.mention}!"
@@ -490,6 +496,10 @@ class Sheriff(commands.Cog):
                                                           "🕵️ Your informant ghosted you. Try again later.",
                                                           "🕵️ You followed the wrong person for an hour. It was a mailman."]))
         thief_id, c = latest
+        from .items import take_item
+        if take_item(thief_id, "disguise"):  # (the thief bought a disguise: wasted trip)
+            return await oops(interaction, "🕵️ You followed a suspect for an hour... it was someone in a really good "
+                                           "🕶️ disguise. The trail went cold.")
         thief = interaction.guild.get_member(thief_id)
         name = thief.display_name if thief else "someone who left"
         data()["intel"].setdefault(str(spy.id), {})[str(thief_id)] = now

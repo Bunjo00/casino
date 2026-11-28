@@ -239,6 +239,8 @@ class Loans(commands.Cog):
             loans()["bank"].pop(uid)
             save()
             await interaction.response.send_message(f"🎉 {interaction.user.mention} paid off their bank loan! Debt-free. 🕊️")
+            from . import badges
+            badges.unlock(interaction.user.id, "debtfree")
             await self.clear_debt_role(interaction.user.id)
         else:
             save()

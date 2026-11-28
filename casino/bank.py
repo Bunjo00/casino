@@ -99,6 +99,8 @@ class Bank:
         self.dirty = True
         return True
 
+    hooks = []  # functions(uid, bet, payout) called after every finished game
+
     def result(self, uid, bet, payout):
         """Records a finished game (the payout itself must already be added)."""
         u = self.user(uid)
@@ -110,6 +112,11 @@ class Bank:
         elif payout < bet:
             u["lost"] += bet - payout
         self.dirty = True
+        for hook in self.hooks:  # (lucky charm, achievements...)
+            try:
+                hook(uid, bet, payout)
+            except Exception as e:
+                print(f"⚠️ result hook: {e!r}")
 
     def claim(self, uid, kind):
         """daily/weekly. Returns (seconds left, coins given, streak)."""

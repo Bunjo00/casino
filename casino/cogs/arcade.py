@@ -609,6 +609,9 @@ class Arcade(commands.Cog):
             return await oops(interaction, held_message(thief.id))
         if victim.bot or victim.id == thief.id:
             return await oops(interaction, "🤨 Pick a real victim.")
+        from .items import shield_message
+        if shield_message(victim):
+            return await oops(interaction, shield_message(victim))
         me = bank.user(thief.id)
         wait = int(me["last_rob"] + config.ROB_COOLDOWN_MINUTES * 60 - time.time())
         if wait > 0:
@@ -624,6 +627,9 @@ class Arcade(commands.Cog):
             bank.add(thief.id, loot)
             from .sheriff import log_crime, secret
             log_crime(thief.id, "rob", victim.id)
+            from . import badges
+            badges.count(thief.id, "heists")
+            badges.check_balance(thief.id)
             if secret("rob"):  # nobody knows who did it (only the Spy can find out)
                 await interaction.response.send_message(
                     f"🤫 You got away with **{coins(loot)}** from {victim.display_name}. Nobody saw you... probably.", ephemeral=True)

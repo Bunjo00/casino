@@ -18,7 +18,7 @@ from casino import config
 from casino.bank import bank
 from casino.ui import CasinoError
 
-COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff"]
+COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work"]
 
 
 class Casino(commands.Bot):
@@ -46,7 +46,8 @@ class Casino(commands.Bot):
 
 LOOKING = {"balance", "profile", "leaderboard", "wanted", "jail", "jobs", "treasury", "help", "hostages", "locked",
            "games", "shop"}  # (looking at things is fine, doing things isn't)
-JAIL_ALLOWED = LOOKING | {"lines", "bail"}
+LOOKING |= {"badges", "inventory", "career"}
+JAIL_ALLOWED = LOOKING | {"lines", "bail", "use"}
 HOSTAGE_ALLOWED = LOOKING | {"ransom"}
 
 
@@ -60,6 +61,10 @@ async def only_way_out(interaction):
     off = blocked_by(interaction.guild_id, name) if interaction.guild_id else None
     if off:
         raise CasinoError(f"⛔ The King has switched off **{off}** for now.")
+    from casino.cogs.kingdom import wrong_area
+    elsewhere = wrong_area(interaction, name)
+    if elsewhere:
+        raise CasinoError(elsewhere)
     if jailed(uid) and name not in JAIL_ALLOWED:
         raise CasinoError(jail_message(uid))
     if held(uid) and name not in HOSTAGE_ALLOWED:

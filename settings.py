@@ -136,3 +136,18 @@ BOT_MAX_BET = 500           # the most a bot can bet in one game
 BOT_MAX_GIFT = 500          # the most a bot can give someone at once
 BOT_MAX_LOAN = 1000         # the biggest bank loan a bot can take
 BOT_KEEP = 300              # a bot with a bank loan pays it back with anything above this
+
+# ---------- 💼 careers (/career, /work) ----------
+LEVEL_SHIFTS = 10             # shifts per promotion (+10% pay each level)
+WORK_COOLDOWN_SCALE = 1.0     # 0.5 = everyone can work twice as often
+WORK_EVENT_CHANCE = 0.15      # chance of a funny event (double pay, no pay...)
+HACKER_CATCH_CHANCE = 0.20    # the hacker gets traced: no pay + a crime on their record
+ROYAL_PAYDAY = True           # weekly salary from the treasury for royal jobs (posted in the court)
+ROYAL_SALARIES = {"tax": 300, "sheriff": 400, "spy": 300, "kidnapper": 0}
+
+# ---------- 🛒 shop items + 🏅 achievements ----------
+ITEM_PRICES = {}              # change prices, e.g. {"shield": 800, "lockpick": 250}
+SHIELD_MINUTES = 60           # how long a 🛡️ Shield lasts
+LOCKPICK_BONUS = 0.35         # 🔓 Lockpick adds this to the /steal chance
+LUCKY_BONUS = 10              # 🍀 Lucky charm: +this % on your next win
+ACHIEVEMENTS = True           # badges + rewards (announced in the shop channel: /king here)

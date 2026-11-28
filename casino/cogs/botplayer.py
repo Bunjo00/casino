@@ -129,6 +129,8 @@ class BotPlayer(commands.Cog):
             loans.loans()["bank"].pop(str(uid))
             loans.save()
             await message.channel.send(f"🎉 {message.author.display_name} paid off their bank loan! Debt-free. 🕊️")
+            from . import badges
+            badges.unlock(uid, "debtfree")
             cog = self.bot.get_cog("Loans")
             if cog:
                 await cog.clear_debt_role(uid)
@@ -151,6 +153,8 @@ class BotPlayer(commands.Cog):
             if amount < 1 or not bank.take(uid, amount):
                 return await say(f"💸 {message.author.display_name} only has {coins(bank.balance(uid))}.")
             bank.add(to.id, amount)
+            from . import badges
+            badges.count(uid, "given", amount)
             return await say(f"🤝 {message.author.mention} gave {coins(amount)} to {to.mention}!")
         if words[0] == "loan" or "loan" in words[:3]:
             from . import loans

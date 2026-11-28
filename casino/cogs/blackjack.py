@@ -80,6 +80,8 @@ class Table(PlayerView):
             pay, text, color = bet, "🤝 Both have Blackjack, push! Bet returned.", GREY
         elif natural and blackjack(self.hand):
             pay = int(bet * 2.5)
+            from . import badges
+            badges.unlock(self.player.id, "natural")
             text, color = f"🎉 **BLACKJACK!** You win {coins(pay - bet)}!", GOLD
         elif natural:
             pay, text, color = 0, f"💀 Dealer has Blackjack. You lose {coins(bet)}.", RED

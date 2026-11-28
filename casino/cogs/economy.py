@@ -6,6 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from .. import config
+from .items import ITEMS, price as item_price
 from ..bank import bank
 from .kidnap import held_message
 from ..ui import GOLD, GREEN, PURPLE, coins, oops
@@ -86,6 +87,9 @@ class Economy(commands.Cog):
         if not bank.take(interaction.user.id, amount):
             return await oops(interaction, "💸 You don't have that many coins.")
         bank.add(user.id, amount)
+        from . import badges
+        badges.count(interaction.user.id, "given", amount)
+        badges.check_balance(user.id)
         await interaction.response.send_message(f"🤝 {interaction.user.mention} gave {coins(amount)} to {user.mention}!")
 
     @app_commands.command(name="leaderboard", description="🏆 The top players")
@@ -127,26 +131,39 @@ class Economy(commands.Cog):
         if owes:
             embed.add_field(name="🧾 Debt", value=coins(owes))
         embed.add_field(name="🪓 Guillotine", value=f"☠️ {grave.get('deaths', 0)} · 🍀 {grave.get('survivals', 0)}")
+        from .badges import summary
+        embed.add_field(name="🏅 Badges", value=summary(user.id) + " · `/badges`", inline=False)
         embed.add_field(name="🎖️ Roles", value="\n".join(roles) or "none yet, `/shop`", inline=False)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="shop", description="🛒 Special roles you can buy")
+    @app_commands.command(name="shop", description="🛒 Items and special roles you can buy")
     async def shop(self, interaction: discord.Interaction):
+        from .items import ITEMS, label, price
         owned = {r.name for r in getattr(interaction.user, "roles", [])}
-        embed = discord.Embed(title="🛒 Role Shop", color=PURPLE,
-                              description=f"Your balance: {coins(bank.balance(interaction.user.id))}\nBuy with `/buy`")
-        for item in config.SHOP:
-            embed.add_field(name=item["name"], value="✅ Owned" if item["name"] in owned else coins(item["price"]), inline=False)
+        embed = discord.Embed(title="🛒 The Shop", color=PURPLE,
+                              description=f"Your balance: {coins(bank.balance(interaction.user.id))} · buy with `/buy`")
+        embed.add_field(name="🎒 Items", inline=False, value="\n".join(
+            f"{label(k)} · **{coins(price(k))}**\n-# {ITEMS[k][3]}" for k in ITEMS))
+        if config.SHOP:
+            embed.add_field(name="🎖️ Roles", inline=False, value="\n".join(
+                f"{item['name']} · " + ("✅ owned" if item["name"] in owned else f"**{coins(item['price'])}**")
+                for item in config.SHOP))
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="buy", description="🛍️ Buy a special role")
-    @app_commands.describe(role="The role you want")
-    @app_commands.choices(role=[app_commands.Choice(name=f"{item['name']} · {item['price']:,} coins", value=i)
-                                for i, item in enumerate(config.SHOP[:25])])
-    async def buy(self, interaction: discord.Interaction, role: app_commands.Choice[int]):
+    @app_commands.command(name="buy", description="🛍️ Buy an item or a special role")
+    @app_commands.describe(thing="What you want")
+    @app_commands.choices(thing=[app_commands.Choice(name=f"{v[0]} {v[1]} · {item_price(k):,} coins", value=f"item:{k}")
+                                 for k, v in ITEMS.items()] +
+                          [app_commands.Choice(name=f"{item['name']} · {item['price']:,} coins", value=f"role:{i}")
+                           for i, item in enumerate(config.SHOP[:19])])
+    async def buy(self, interaction: discord.Interaction, thing: app_commands.Choice[str]):
         if interaction.guild is None:
             return await oops(interaction, "Use this in a server!")
-        item, member, guild = config.SHOP[role.value], interaction.user, interaction.guild
+        kind, _, key = thing.value.partition(":")
+        if kind == "item":
+            from .items import buy_item
+            return await buy_item(interaction, key)
+        item, member, guild = config.SHOP[int(key)], interaction.user, interaction.guild
         existing = shop_role(guild, item)
         if existing and existing in member.roles:
             return await oops(interaction, "😎 You already own that role!")

@@ -102,3 +102,39 @@ Ways out:  wait 30 min  ·  /lines (type "I will not rob people again #1234": ev
 /investigate <@victim>        (Spy) find out who robbed them (70%). Only you see the answer
 /tip <@thief>                 (Spy) anonymous tip: they show up on /wanted. You get 10% of the fine when they're arrested
 Or sell the secret to the victim, or blackmail the thief (/give). 🤫
+
+
+📍 WHERE THINGS GO  (King: go INTO a channel and type this)
+/king here area:🛒 Shop & badges     /shop /buy /inventory /use /badges only work there + badge news is posted there
+/king here area:💼 Career center     /career /work only work there
+/king here area:👑 Royal court       /jobs /treasury only work there + royal payday is posted there
+/king here area:🔒 Jail chat         /lines /bail /jail only work there + prisoners can only talk there
+/king here area:🎰 Casino games      games only work there
+/king here area:⛏️ Icebreakers       /question only works there
+/king here                           see everything ·  add remove:True to undo one
+
+
+💼 CAREERS
+/career                       see the jobs · /career job: to pick one (your progress in each job is kept)
+/work                         work a shift and get paid. Every 10 shifts = promotion (+10% pay)
+  ⛏️ Miner     steady, 5% chance of a 💎 gem ×5          every 60 min
+  🍳 Chef      medium + 30% chance of tips               every 60 min
+  🎮 Streamer  tiny... or a HUGE donation                every 60 min
+  🚚 Courier   lower pay but every 30 min
+  💻 Hacker    big pay, 20% chance to get traced (no pay + a crime on your record 👮)
+15% of shifts: something funny happens (double pay, no pay, a raccoon...)
+👑 Royal payday: every week the treasury pays 👮 Sheriff 400 · 🧾 Tax Collector 300 · 🕵️ Spy 300
+
+
+🛒 SHOP  (/shop to see, /buy to buy)
+🛡️ Shield 500          1 hour safe from rob, steal and kidnap
+🔓 Lockpick 300        much better chance on your next /steal (used automatically)
+🃏 Jail card 800       /use it in jail to walk out
+🧨 Smoke bomb 400      escape the next kidnapping (used automatically)
+🕶️ Disguise 600        the Spy's next investigation of you fails (used automatically)
+🍀 Lucky charm 200     /use it: +10% on your next win
+/inventory · /use
+
+
+🏅 ACHIEVEMENTS
+22 badges that unlock by themselves and pay a reward (posted in the shop channel). /badges [@person] · on /profile too
