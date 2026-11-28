@@ -78,7 +78,8 @@ class Economy(commands.Cog):
 
     @app_commands.command(name="give", description="🤝 Give coins to someone")
     async def give(self, interaction: discord.Interaction, user: discord.Member, amount: app_commands.Range[int, 1]):
-        if user.bot or user.id == interaction.user.id:
+        from .botplayer import allowed as bot_player
+        if (user.bot and not bot_player(user)) or user.id == interaction.user.id:
             return await oops(interaction, "🤨 You can't give coins to that user.")
         if held_message(interaction.user.id):
             return await oops(interaction, held_message(interaction.user.id))
