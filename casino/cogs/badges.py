@@ -42,6 +42,8 @@ BADGES = {
     "ribbit": ("🐸", "Ribbit", "get turned into a frog by the Witch", 50),
     "hexmaster": ("🧙‍♀️", "Hex Master", "curse 10 people", 500),
 }
+SECRET = {"heist", "mastermind"}  # (crime badges: DM'd privately and hidden from others, or they'd snitch)
+
 COUNTERS = {  # counter -> [(how many, badge)]
     "games": [(1, "rookie"), (100, "regular"), (1000, "furniture")],
     "shifts": [(1, "shift"), (100, "workaholic")],
@@ -102,9 +104,9 @@ def game_hook(uid, bet, payout):
     check_balance(uid)
 
 
-def summary(uid):
-    have = me(uid)["have"]
-    return f"{len(have)}/{len(BADGES)} " + "".join(BADGES[k][0] for k in have if k in BADGES)
+def summary(uid, own=True):
+    have = [k for k in me(uid)["have"] if k in BADGES and (own or k not in SECRET)]
+    return f"{len(have)}/{len(BADGES)} " + "".join(BADGES[k][0] for k in have)
 
 
 class Badges(commands.Cog):
@@ -129,6 +131,15 @@ class Badges(commands.Cog):
         from .kingdom import area_channel
         for uid, key in queue:
             emoji, name, how, reward = BADGES[key]
+            if key in SECRET:  # 🤫 only they find out
+                user = self.bot.get_user(int(uid))
+                if user:
+                    try:
+                        await user.send(f"🤫 Psst... you unlocked a **secret badge**: **{emoji} {name}** *({how})* "
+                                        f"+{coins(reward)}\n-# Nobody else can see this one.")
+                    except discord.HTTPException:
+                        pass
+                continue
             for guild in self.bot.guilds:
                 member = guild.get_member(int(uid))
                 if not member:
@@ -151,14 +162,16 @@ class Badges(commands.Cog):
     @app_commands.command(name="badges", description="🏅 Achievements (yours or someone's)")
     async def badges(self, interaction: discord.Interaction, user: discord.Member = None):
         user = user or interaction.user
-        have = me(user.id)["have"]
-        got = [f"{e} **{n}**" for k, (e, n, how, r) in BADGES.items() if k in have]
-        locked = [f"🔒 {n} · *{how}* (+{r:,})" for k, (e, n, how, r) in BADGES.items() if k not in have]
+        own = user.id == interaction.user.id
+        have = {k for k in me(user.id)["have"] if own or k not in SECRET}
+        got = [f"{e} **{n}**" + (" 🤫" if k in SECRET else "") for k, (e, n, how, r) in BADGES.items() if k in have]
+        locked = [f"🔒 {n} · *{how}* (+{r:,})" for k, (e, n, how, r) in BADGES.items()
+                  if k not in have and (own or k not in SECRET)]
         embed = discord.Embed(title=f"🏅 {user.display_name}'s badges · {len(have)}/{len(BADGES)}", color=GOLD)
         embed.add_field(name="✅ Unlocked", value="\n".join(got) or "none yet... go do something!", inline=False)
         if locked:
             embed.add_field(name="🔒 Still to find", value="\n".join(locked)[:1024], inline=False)
-        await interaction.response.send_message(embed=embed)
+        await interaction.response.send_message(embed=embed, ephemeral=own and any(k in SECRET for k in have))
 
 
 async def setup(bot):

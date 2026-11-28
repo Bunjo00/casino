@@ -132,7 +132,7 @@ class Economy(commands.Cog):
             embed.add_field(name="🧾 Debt", value=coins(owes))
         embed.add_field(name="🪓 Guillotine", value=f"☠️ {grave.get('deaths', 0)} · 🍀 {grave.get('survivals', 0)}")
         from .badges import summary
-        embed.add_field(name="🏅 Badges", value=summary(user.id) + " · `/badges`", inline=False)
+        embed.add_field(name="🏅 Badges", value=summary(user.id, own=False) + " · `/badges`", inline=False)
         embed.add_field(name="🎖️ Roles", value="\n".join(roles) or "none yet, `/shop`", inline=False)
         await interaction.response.send_message(embed=embed)
 
