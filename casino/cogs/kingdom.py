@@ -177,6 +177,22 @@ class Kingdom(commands.Cog):
         embed.set_footer(text="Taxes flow in · bank loans flow out · long live the King 👑")
         await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
+    @app_commands.command(name="jobs", description="👑 The royal jobs and who has them")
+    @app_commands.guild_only()
+    async def jobs(self, interaction: discord.Interaction):
+        guild = interaction.guild
+        king = guild.owner
+        embed = discord.Embed(title="👑 The Royal Court", color=GOLD,
+                              description=f"👑 **King:** {king.mention if king else 'the server owner'}")
+        powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`"}
+        for key, info in JOBS.items():
+            role = discord.utils.get(guild.roles, name=job_role_name(key))
+            holders = [m.mention for m in role.members] if role else []
+            embed.add_field(name=f"{info['emoji']} {info['title']}", inline=False,
+                            value=(", ".join(holders) or "*vacant*") + (f"\n-# {powers[key]}" if key in powers else ""))
+        embed.set_footer(text="Hire: /king assign <job> @person · Fire: /king fire")
+        await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
     # ---------- the tax collector ----------
     @app_commands.command(name="tax", description="🧾 (Tax Collector) Demand taxes from someone")
     @app_commands.guild_only()

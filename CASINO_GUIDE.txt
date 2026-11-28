@@ -50,6 +50,7 @@ Only harmless roles: never admin/mod roles, bot roles, boost roles, reroll roles
 Block more in settings.py: STEAL_NEVER = ["Member", ...]
 
 ---------- THE KINGDOM ----------
+/jobs                         every royal job and who has it
 /treasury                     see the Royal Treasury (taxes go in, bank loans come out)
 🧾 TAX COLLECTOR ONLY:
 /tax <@person>                demand 5% of their coins (max 1,000). They Pay up, or RUN (50% escape / pay double)
