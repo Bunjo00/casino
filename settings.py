@@ -111,3 +111,6 @@ REROLL_SKIP_PRICE = 500   # coins to /reroll right away when you're on cooldown 
 # ---------- bot players ----------
 BOT_PLAYERS = ["Gremlin"]   # bots allowed to play with their own wallet (name or user ID). [] = no bots
 BOT_MAX_BET = 500           # the most a bot can bet in one game
+BOT_MAX_GIFT = 500          # the most a bot can give someone at once
+BOT_MAX_LOAN = 1000         # the biggest bank loan a bot can take
+BOT_KEEP = 300              # a bot with a bank loan pays it back with anything above this

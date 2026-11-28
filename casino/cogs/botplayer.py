@@ -4,6 +4,7 @@ Bots can't use slash commands or click buttons, so they @mention the casino inst
     @Gester play coinflip 50 heads     @Gester play slots 25      @Gester play spin 40 red
     @Gester play blackjack 100         @Gester hit / stand / double
     @Gester balance                    @Gester daily
+    @Gester give @someone 50           @Gester loan 300      (bank loan, paid back automatically from winnings)
 Only bots named in BOT_PLAYERS (settings.py) can do this, and never with more than BOT_MAX_BET.
 Same games, same odds, same result messages as everyone else.
 """
@@ -70,6 +71,7 @@ class BotInteraction:
         self.guild = message.guild
         self.channel = message.channel
         self.channel_id = message.channel.id
+        self.guild_id = message.guild.id
         self.message = game_message  # (the game message the "button" is on)
         self.sent = None
         self.response = _Response(self)
@@ -106,8 +108,61 @@ class BotPlayer(commands.Cog):
         in_casino = not allowed_channels or message.channel.id in allowed_channels or \
             getattr(message.channel, "parent_id", None) in allowed_channels
 
+        try:
+            await self.handle(message, words, fake, say, uid, in_casino, allowed_channels)
+        finally:
+            if "loan" not in words:  # (not right after borrowing)
+                await self.auto_repay(message, uid)
+
+    async def auto_repay(self, message, uid):
+        """A bot with a bank loan pays it back as soon as it has spare coins."""
+        from . import loans
+        l = loans.loans()["bank"].get(str(uid))
+        spare = bank.balance(uid) - config.BOT_KEEP
+        if not l or spare <= 0:
+            return
+        paying = min(l["owed"], spare)
+        bank.take(uid, paying)
+        bank.treasury_add(paying)
+        l["owed"] -= paying
+        if l["owed"] <= 0:
+            loans.loans()["bank"].pop(str(uid))
+            loans.save()
+            await message.channel.send(f"🎉 {message.author.display_name} paid off their bank loan! Debt-free. 🕊️")
+            cog = self.bot.get_cog("Loans")
+            if cog:
+                await cog.clear_debt_role(uid)
+        else:
+            loans.save()
+            await message.channel.send(f"🏦 {message.author.display_name} paid {coins(paying)} back to the bank. "
+                                       f"Still owes {coins(l['owed'])}.")
+
+    async def handle(self, message, words, fake, say, uid, in_casino, allowed_channels):
         if "balance" in words or "wallet" in words:
             return await say(f"👛 {message.author.display_name} has {coins(bank.balance(uid))}")
+        if words[0] == "give" or "give" in words[:3]:
+            people = [m for m in message.mentions if m.id != self.bot.user.id and m.id != uid]
+            numbers = [int(w) for w in words if w.isdigit()]
+            if not people or not numbers:
+                return await say("🤨 `give @someone 50`")
+            to, amount = people[0], min(numbers[0], config.BOT_MAX_GIFT)
+            if held_message(uid):
+                return await say(held_message(uid))
+            if amount < 1 or not bank.take(uid, amount):
+                return await say(f"💸 {message.author.display_name} only has {coins(bank.balance(uid))}.")
+            bank.add(to.id, amount)
+            return await say(f"🤝 {message.author.mention} gave {coins(amount)} to {to.mention}!")
+        if words[0] == "loan" or "loan" in words[:3]:
+            from . import loans
+            cog = self.bot.get_cog("Loans")
+            numbers = [int(w) for w in words if w.isdigit()]
+            if not cog:
+                return await say("🏦 The bank is closed.")
+            if "pay" in words:
+                return await cog.pay.callback(cog, fake, numbers[0] if numbers else None)
+            if "status" in words:
+                return await cog.status.callback(cog, fake, None)
+            return await cog.take.callback(cog, fake, min(numbers[0] if numbers else 300, config.BOT_MAX_LOAN))
         if "daily" in words:
             if held_message(uid):
                 return await say(held_message(uid))
@@ -151,6 +206,7 @@ class BotPlayer(commands.Cog):
             await blackjack.start(fake, str(bet))
         else:
             await say("🤷 I can do: coinflip, slots, spin, blackjack")
+        return None
 
 
 async def setup(bot):
