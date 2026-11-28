@@ -30,9 +30,10 @@ def stealable(role, guild):
         return False
     if role.name in S("DEBT_ROLES", []) or role.name in S("STEAL_NEVER", []):
         return False
-    if role.name in (S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector"), S("KIDNAPPER_ROLE", "🦹 Kidnapper")) \
+    from .kingdom import JOBS, job_role_name
+    if role.name in {job_role_name(j) for j in JOBS} or role.name == S("JAIL_ROLE", "🔒 In Jail") \
             or role.name in S("HOSTAGE_ROLES", ["📦 In The Trunk", "🧸 Hostage", "🪢 Tied To A Chair", "🙊 Duct-Taped"]):
-        return False  # jobs the King hands out (and hostage roles) can't be stolen
+        return False  # royal jobs (all of them), jail and hostage roles can't be stolen
     perms = role.permissions
     return not any(getattr(perms, p, False) for p in POWERS)
 
