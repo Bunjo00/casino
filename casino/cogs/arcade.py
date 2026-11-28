@@ -622,8 +622,15 @@ class Arcade(commands.Cog):
             loot = min(5000, int(bank.balance(victim.id) * random.uniform(0.05, 0.15)))
             bank.take(victim.id, loot)
             bank.add(thief.id, loot)
-            from .sheriff import log_crime
-            log_crime(thief.id, "rob")
+            from .sheriff import log_crime, secret
+            log_crime(thief.id, "rob", victim.id)
+            if secret("rob"):  # nobody knows who did it (only the Spy can find out)
+                await interaction.response.send_message(
+                    f"🤫 You got away with **{coins(loot)}** from {victim.display_name}. Nobody saw you... probably.", ephemeral=True)
+                return await interaction.channel.send(random.choice([
+                    f"🦹 **Someone** pickpocketed {victim.mention} for **{coins(loot)}**! Nobody saw a thing. 👀",
+                    f"💨 {victim.mention} just noticed **{coins(loot)}** missing from their wallet. The thief is still out there...",
+                    f"🕶️ A shadowy figure robbed {victim.mention} of **{coins(loot)}** and vanished. `/wanted` 👮"]))
             text = random.choice([f"🦹 {thief.mention} pickpocketed {victim.mention} and got away with **{coins(loot)}**!",
                                   f"💰 {thief.mention} robbed {victim.mention} for **{coins(loot)}**. Smooth.",
                                   f"🏃 {thief.mention} snatched **{coins(loot)}** from {victim.mention} and vanished!"])

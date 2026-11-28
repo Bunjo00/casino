@@ -82,42 +82,20 @@ Gester needs: Move Members (+ Manage Channels for 🚐 The Van)
 
 
 👮 THE SHERIFF  (/king assign sheriff @person)
-/wanted                       everyone with a crime on their record (rob, steal, kidnap, ransom; fades after 24h)
+/wanted                       known suspects + unsolved crimes (robberies and role thefts are anonymous!)
 /arrest <@person>             (Sheriff) 30 min in jail + a 10% fine (Sheriff keeps 25%, the rest to the treasury)
-                              Arresting the kidnapper frees their hostage. Arresting someone innocent: the Sheriff pays them 200
-/bail [@person]               get out of jail early (2x the fine, to the treasury). Pay for a friend too
+                              Works on a hunch too. Arresting the kidnapper frees their hostage.
+                              Arresting someone innocent: the Sheriff pays them 200
+The Sheriff's /rescue works 80% of the time.
+
+🔒 COUNTY JAIL
+In jail: no games, rob, steal, kidnap, daily, give. In voice = dragged into 🔒 County Jail (and back if you leave)
+Ways out:  wait 30 min  ·  /lines (type "I will not rob people again #1234": every line = 3 min off)  ·  /bail
+/bail [@person]               pay 2x the fine (to the treasury). Pay for a friend too
 /jail                         who's locked up
-In jail: no games, rob, steal, kidnap, daily, give. The Sheriff's /rescue works 80% of the time.
+/king jail [#voice]           (King) pick the jail voice channel (empty = 🔒 County Jail, made automatically)
 
----------- LOANS ----------
-/loan take <amount>           borrow from the bank (+10% interest, 3 days). Limit grows the more you play
-/loan pay [amount]            pay the bank back (empty = as much as you can)
-/loan status [@person]        what you owe and who owes you
-/lend <@person> <amount> [interest%] [days]   offer a loan to a friend (they click Accept)
-/repay <@person> [amount]     pay a friend back
-/forgive <@person>            cancel what they owe YOU (admins: cancel all their debts)
-Miss a deadline = a funny debt role (🦈 Loan Shark Bait, 🤡 Financially Challenged...) until it's paid or forgiven.
-
----------- PARTY ----------
-/truthordare                  Truth / Dare / Random buttons. Do a dare and press "I did it" for 50 coins
-/wouldyourather               everyone votes, live results
-/rob <@person>                40% chance to steal 5-15% of their coins. Fail = you pay them a fine. 1 hour cooldown
-Edit the questions in the prompts folder (truths.txt, dares.txt, would_you_rather.txt: "A | B").
-
----------- MONEY ----------
-/balance [@person]   /daily (streak bonus up to 7 days)   /weekly   /give <@person> <amount>
-/leaderboard [richest / wins / biggest win / total won]   /profile [@person]
-/shop   /buy <role>        special roles, created automatically
-
----------- ADMINS ----------
-/locked                                                see every restricted command and who can use it
-/casino channel add|remove|list|everywhere [#channel]   where games can be played
-/casino coins <@person> <amount>                       give coins (minus number = take)
-/casino setcoins <@person> <amount>                    set their coins to exactly this (0 = wipe)
-/casino giveall <amount> [everyone/broke] [message]    👑 royal handout to the whole server
-
----------- FILES ----------
-settings.py      all settings (prices, rewards, shop roles, guillotine ban/kick/timeout...). Restart after changing
-.env             DISCORD_TOKEN=your_token   (never share this file)
-casino.json      everyone's coins and stats (made automatically; your old data.json/graveyard.json are imported once)
-prompts\         truth or dare / would you rather questions
+🕵️ THE SPY  (/king assign spy @person, a SECRET job: only the King and the spy know)
+/investigate <@victim>        (Spy) find out who robbed them (70%). Only you see the answer
+/tip <@thief>                 (Spy) anonymous tip: they show up on /wanted. You get 10% of the fine when they're arrested
+Or sell the secret to the victim, or blackmail the thief (/give). 🤫

@@ -89,23 +89,40 @@ class Steal(commands.Cog):
         data["last"][str(thief.id)] = now
         bank.dirty = True
 
-        await interaction.response.send_message(f"🦹 {thief.mention} is sneaking up on {victim.mention}... 👀",
-                                                allowed_mentions=discord.AllowedMentions.none())
+        from .sheriff import secret
+        hidden = secret("steal")
+        if hidden:  # (a normal reply would show "thief used /steal" above it)
+            await interaction.response.send_message("🤫 You sneak off into the shadows...", ephemeral=True)
+            post = await interaction.channel.send(f"🦹 **Someone** is sneaking up on {victim.mention}... 👀",
+                                                  allowed_mentions=discord.AllowedMentions.none())
+
+            async def show(**kwargs):
+                await post.edit(**kwargs)
+        else:
+            await interaction.response.send_message(f"🦹 {thief.mention} is sneaking up on {victim.mention}... 👀",
+                                                    allowed_mentions=discord.AllowedMentions.none())
+
+            async def show(**kwargs):
+                await interaction.edit_original_response(**kwargs)
         await asyncio.sleep(2.5)  # suspense
         if random.random() < S("STEAL_CHANCE", 0.35):
             from .sheriff import log_crime
-            log_crime(thief.id, "steal")
+            log_crime(thief.id, "steal", victim.id)
             try:
                 await victim.remove_roles(target, reason=f"Stolen by {thief}")
                 await thief.add_roles(target, reason=f"Stole it from {victim}")
             except discord.HTTPException:
                 bank.add(thief.id, cost)
-                return await interaction.edit_original_response(
+                return await show(
                     content="😬 The vault was locked. (I need **Manage Roles** and my role above that one.) Fee refunded.")
             data["robbed"][str(victim.id)] = now
             line = random.choice([f"💰 **HEIST SUCCESSFUL!** {thief.mention} stole **{target.name}** from {victim.mention}!",
                                   f"🦹 {thief.mention} snatched **{target.name}** right off {victim.mention}'s back. Smooth.",
                                   f"🕶️ {victim.mention} blinked and **{target.name}** was gone. {thief.mention} wears it now."])
+            if hidden:
+                line = random.choice([f"💰 **HEIST!** **Someone** stole **{target.name}** from {victim.mention}! Who could it be... 👀",
+                                      f"🕶️ {victim.mention} blinked and **{target.name}** was gone. The thief is still out there.",
+                                      f"🦹 A masked thief snatched **{target.name}** from {victim.mention}. `/wanted` 👮"])
             embed = discord.Embed(description=line + f"\n-# {victim.display_name} can try to `/steal` it back later 👀", color=GOLD)
         else:
             fine = S("STEAL_FINE", 200)
@@ -117,7 +134,7 @@ class Steal(commands.Cog):
                                   f"🐕 {victim.mention}'s guard dog bit {thief.mention}. **{target.name}** stays put."])
             embed = discord.Embed(description=line + (f"\n💸 Fined {coins(paid)}, paid to {victim.mention}." if paid else ""), color=RED)
         bank.dirty = True
-        await interaction.edit_original_response(content=None, embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await show(content=None, embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
 
 async def setup(bot):

@@ -231,7 +231,7 @@ class Kidnap(commands.Cog):
                                           "name": victim.display_name, "kname": kidnapper.display_name}
         save()
         from .sheriff import log_crime
-        log_crime(kidnapper.id, "kidnap")
+        log_crime(kidnapper.id, "kidnap", victim.id)
         text = f"📦 **{victim.mention} has been KIDNAPPED by {kidnapper.mention}!**" + (f" New role: **{role.name}**" if role else "")
         if from_channel:
             spot = await self.hideout(guild, kidnapper, victim)
@@ -358,7 +358,7 @@ class Kidnap(commands.Cog):
         bank.add(rec["kidnapper"], amount - cut)
         bank.treasury_add(cut)
         from .sheriff import log_crime
-        log_crime(rec["kidnapper"], "ransom")
+        log_crime(rec["kidnapper"], "ransom", victim.id)
         await interaction.response.send_message(f"💰 {payer.mention} paid **{coins(amount)}**...",
                                                 allowed_mentions=discord.AllowedMentions.none())
         who = "themselves" if payer.id == victim.id else victim.display_name

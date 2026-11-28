@@ -107,6 +107,14 @@ ARREST_COOLDOWN_MINUTES = 10
 CRIME_MEMORY_HOURS = 24       # how long a crime stays on someone's record (/wanted)
 BAIL_MIN = 200                # bail = 2x the fine, at least this
 SHERIFF_RESCUE_CHANCE = 0.8   # the Sheriff's /rescue success chance (everyone else: RESCUE_CHANCE)
+LINE_MINUTES = 3              # /lines in jail: every correct line takes this many minutes off
+
+# ---------- 🕵️ Spy + secret crimes (/king assign spy) ----------
+SECRET_CRIMES = True          # robberies and role thefts are anonymous ("someone robbed you!")
+SPY_ROLE = "🕵️ Spy"           # tip: rename it to something innocent like "🌿 Gardener" to keep the spy hidden
+SPY_CHANCE = 0.7              # /investigate success chance
+SPY_COOLDOWN_MINUTES = 10
+SPY_CUT = 10                  # % of the fine the Spy gets when their tip leads to an arrest
 PROOF_OF_LIFE_MINUTES = 30    # funny hostage updates this often
 
 # ---------- role stealing (/steal) ----------

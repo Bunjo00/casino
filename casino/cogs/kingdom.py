@@ -39,6 +39,9 @@ JOBS = {
     "sheriff": {"title": "Sheriff", "emoji": "👮", "setting": "SHERIFF_ROLE", "color": 0x3498DB,
                 "announce": "👮 **By order of the King**, {user} is now the **Sheriff**!\n"
                             "-# They can `/arrest` robbers and kidnappers (see `/wanted`). Crime doesn't pay anymore. 🤠"},
+    "spy": {"title": "Spy", "emoji": "🕵️", "setting": "SPY_ROLE", "color": 0x2F3136, "secret": True,
+            "announce": "🕵️ {user}, you are now the King's **Spy**. Tell no one. 🤫\n"
+                        "-# `/investigate @victim` finds out who robbed them · `/tip @thief` tells the Sheriff (you get a cut)"},
     "kidnapper": {"title": "Kidnapper", "emoji": "🦹", "setting": "KIDNAPPER_ROLE", "color": 0x2C2F33,
                   "announce": "🦹 **By (secret) order of the King**, {user} is now the **Kidnapper**!\n"
                               "-# They can `/kidnap` people for ransom. Lock your doors. 🚐"},
@@ -184,10 +187,13 @@ class Kingdom(commands.Cog):
         king = guild.owner
         embed = discord.Embed(title="👑 The Royal Court", color=GOLD,
                               description=f"👑 **King:** {king.mention if king else 'the server owner'}")
-        powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`"}
+        powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`",
+                  "spy": "`/investigate` · `/tip`"}
         for key, info in JOBS.items():
             role = discord.utils.get(guild.roles, name=job_role_name(key))
             holders = [m.mention for m in role.members] if role else []
+            if info.get("secret"):
+                holders = ["❓ *(top secret)*"] if holders else []
             embed.add_field(name=f"{info['emoji']} {info['title']}", inline=False,
                             value=(", ".join(holders) or "*vacant*") + (f"\n-# {powers[key]}" if key in powers else ""))
         embed.set_footer(text="Hire: /king assign <job> @person · Fire: /king fire")
@@ -284,7 +290,7 @@ class Kingdom(commands.Cog):
         role = discord.utils.get(guild.roles, name=name)
         try:
             if role is None:
-                role = await guild.create_role(name=name, colour=discord.Colour(info["color"]), hoist=True,
+                role = await guild.create_role(name=name, colour=discord.Colour(info["color"]), hoist=not info.get("secret"),
                                                reason=f"The King appointed a {info['title']}")
             for old in list(role.members):
                 if old.id != user.id:
@@ -292,6 +298,14 @@ class Kingdom(commands.Cog):
             await user.add_roles(role, reason=f"{info['title']}, by order of the King")
         except discord.HTTPException:
             return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
+        if info.get("secret"):  # (only the King sees it; the spy gets a DM)
+            await interaction.response.send_message(f"🤫 {user.mention} is your secret {info['emoji']} {info['title']}.",
+                                                    ephemeral=True)
+            try:
+                await user.send(info["announce"].format(user=user.display_name, cut=0))
+            except discord.HTTPException:
+                pass
+            return
         await interaction.response.send_message(info["announce"].format(user=user.mention, cut=S("TAX_CUT", 10)))
 
     @king.command(name="fire", description="Take a royal job away")
@@ -319,6 +333,19 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message("👑 The King intervenes...")
         await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
                                                  f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
+
+    @king.command(name="jail", description="Pick the voice channel prisoners get locked in (empty = 🔒 County Jail)")
+    async def jail_channel(self, interaction: discord.Interaction, channel: discord.VoiceChannel = None):
+        from .sheriff import data as sheriff_data
+        county = sheriff_data()["county"]
+        if channel:
+            county[str(interaction.guild_id)] = channel.id
+        else:
+            county.pop(str(interaction.guild_id), None)
+        bank.dirty = True
+        await interaction.response.send_message(
+            f"🔒 Prisoners will be locked in **{channel.name}**." if channel else
+            "🔒 Prisoners go to **🔒 County Jail** (made automatically when someone's arrested).", ephemeral=True)
 
     @king.command(name="hideout", description="Pick the voice channel hostages get dragged into (empty = 🚐 The Van)")
     async def hideout(self, interaction: discord.Interaction, channel: discord.VoiceChannel = None):
