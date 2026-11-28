@@ -26,6 +26,7 @@ class Casino(commands.Bot):
         for cog in COGS:
             await self.load_extension(f"casino.cogs.{cog}")
         self.tree.on_error = on_app_error
+        self.tree.interaction_check = only_way_out
         if config.GUILD_ID:  # instant commands on your server
             guild = discord.Object(id=int(config.GUILD_ID))
             self.tree.copy_global_to(guild=guild)
@@ -41,6 +42,25 @@ class Casino(commands.Bot):
         bank.save()
         print("💾 saved")
         await super().close()
+
+
+LOOKING = {"balance", "profile", "leaderboard", "wanted", "jail", "jobs", "treasury", "help", "hostages", "locked",
+           "games", "shop"}  # (looking at things is fine, doing things isn't)
+JAIL_ALLOWED = LOOKING | {"lines", "bail"}
+HOSTAGE_ALLOWED = LOOKING | {"ransom"}
+
+
+async def only_way_out(interaction):
+    """In jail or kidnapped: every command is blocked except the ways out."""
+    name = interaction.command.qualified_name.split()[0] if interaction.command else ""
+    from casino.cogs.kidnap import held
+    from casino.cogs.sheriff import jail_message, jailed
+    uid = interaction.user.id
+    if jailed(uid) and name not in JAIL_ALLOWED:
+        raise CasinoError(jail_message(uid))
+    if held(uid) and name not in HOSTAGE_ALLOWED:
+        raise CasinoError("📦 Mmmph! You're tied up in a trunk. All you can do is beg for a `/ransom`.")
+    return True
 
 
 async def on_app_error(interaction, error):
