@@ -37,9 +37,13 @@ def blackjack(hand):
     return len(hand) == 2 and value(hand) == 21
 
 
+ACTIVE = {}  # player id -> their table (so bot players can "press" hit/stand by message)
+
+
 class Table(PlayerView):
     def __init__(self, player, bet):
         super().__init__(player)
+        ACTIVE[player.id] = self
         self.bet = bet
         self.deck = new_deck()
         self.hand = [self.deck.pop(), self.deck.pop()]
@@ -64,6 +68,8 @@ class Table(PlayerView):
         """Ends the hand, pays out. Returns (embed, play-again view)."""
         self.finished = True
         self.stop()
+        if ACTIVE.get(self.player.id) is self:
+            ACTIVE.pop(self.player.id)
         free(self.player.id)
         me = value(self.hand)
         if me <= 21 and not natural:

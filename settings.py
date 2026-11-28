@@ -107,3 +107,7 @@ STEAL_NEVER = []              # role names that can never be stolen, e.g. ["Memb
 
 # ---------- role roller ----------
 REROLL_SKIP_PRICE = 500   # coins to /reroll right away when you're on cooldown (0 = can't skip)
+
+# ---------- bot players ----------
+BOT_PLAYERS = ["Gremlin"]   # bots allowed to play with their own wallet (name or user ID). [] = no bots
+BOT_MAX_BET = 500           # the most a bot can bet in one game

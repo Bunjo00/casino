@@ -59,6 +59,8 @@ DEBT_ROLE_COLOR = _get("DEBT_ROLE_COLOR", 0x7F8C8D)
 
 KING_IDS = [int(i) for i in _get("KING_IDS", [])]
 TREASURY_START = _get("TREASURY_START", 50000)
+BOT_PLAYERS = _get("BOT_PLAYERS", ["Gremlin"])
+BOT_MAX_BET = _get("BOT_MAX_BET", 500)
 TAX_RATE = _get("TAX_RATE", 5)
 TAX_MAX = _get("TAX_MAX", 1000)
 TAX_CUT = _get("TAX_CUT", 10)
