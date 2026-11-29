@@ -302,16 +302,29 @@ class Council(commands.Cog):
     async def first_scan(self, guild):
         """Reads the last INACTIVE_DAYS days of chat once, so the rule counts from before today."""
         since = datetime.now(timezone.utc) - timedelta(days=S("INACTIVE_DAYS", 14))
-        for ch in list(guild.text_channels) + list(guild.voice_channels):  # (voice channels have a text chat too)
-            if not ch.permissions_for(guild.me).read_message_history:
+        blind = []
+        places = list(guild.text_channels) + list(guild.voice_channels) + list(getattr(guild, "threads", []))
+        for forum in getattr(guild, "forums", []):
+            places += list(forum.threads)
+        for ch in places:
+            perms = ch.permissions_for(guild.me)
+            if not (perms.view_channel and perms.read_message_history):
+                if not isinstance(ch, discord.Thread):
+                    blind.append(ch.name)
                 continue
             try:
                 async for msg in ch.history(after=since, limit=S("INACTIVE_SCAN_LIMIT", 3000), oldest_first=False):
                     if not msg.author.bot:
                         seen(guild.id, msg.author.id, msg.created_at.timestamp())
             except discord.HTTPException:
+                blind.append(ch.name)
                 continue
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.3)
+        # people who used Gester lately (daily, games...) were around too
+        for uid, u in bank.data.get("users", {}).items():
+            for key in ("last_daily", "last_weekly", "last_rob"):
+                if u.get(key) and time.time() - u[key] < S("INACTIVE_DAYS", 14) * DAY:
+                    seen(guild.id, uid, u[key])
         for vc in guild.voice_channels:
             for m in vc.members:
                 seen(guild.id, m.id)
@@ -321,6 +334,10 @@ class Council(commands.Cog):
         channel = council_channel(guild)
         if quiet and channel:
             names = "\n".join(f"• {m.display_name}" for m in quiet[:40])
+            if blind:
+                names += (f"\n\n⚠️ **I can't read {len(blind)} channel(s):** " + ", ".join(f"#{n}" for n in blind[:15])
+                          + "\nAnyone who chats there looks inactive to me. Give my role **View Channel + Read Message "
+                            "History** there, then `/king inactive rescan:True`.")
             e = discord.Embed(title=f"🧹 {len(quiet)} {'person hasn' if len(quiet) == 1 else 'people haven'}'t chatted in {S('INACTIVE_DAYS', 14)} days",
                               color=GOLD, description=names + (f"\n...and {len(quiet) - 40} more" if len(quiet) > 40 else "")
                               + "\n\n-# From the last 2 weeks of chat + who's in voice right now. Discord doesn't keep a "

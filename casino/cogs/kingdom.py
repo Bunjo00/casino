@@ -528,8 +528,19 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message(text, ephemeral=True)
 
     @king.command(name="inactive", description="Who's been quiet the longest (and when they'll be removed)")
-    async def inactive(self, interaction: discord.Interaction):
-        from .council import days_quiet, exempt
+    @app_commands.describe(rescan="Read the last 2 weeks of chat again (after giving me access to more channels)")
+    async def inactive(self, interaction: discord.Interaction, rescan: bool = False):
+        from .council import data as council_data, days_quiet, exempt
+        if rescan:
+            council_data()["scanned"].pop(str(interaction.guild_id), None)
+            council_data()["sweeps"].clear()
+            bank.dirty = True
+            await interaction.response.send_message("🔎 Reading the last 2 weeks of chat again... the new list will "
+                                                    "show up in the council channel in a minute.", ephemeral=True)
+            cog = self.bot.get_cog("Council")
+            if cog:
+                await cog.first_scan(interaction.guild)
+            return
         rows = sorted(((days_quiet(m), m) for m in interaction.guild.members if not exempt(m)), key=lambda x: -x[0])
         warn, days = S("INACTIVE_WARN_DAYS", 10), S("INACTIVE_DAYS", 14)
         lines = [f"{'🔴' if q >= days else '🟠' if q >= warn else '🟢'} {m.display_name}: {int(q)}d quiet"
