@@ -64,6 +64,8 @@ FEATURES = {
     "work": ("💼 Careers & /work", {"work", "career"}),
     "items": ("🎒 Shop items", {"use", "giveitem"}),
     "witch": ("🧙‍♀️ Witch", {"curse", "brew", "uncurse"}),
+    "council": ("🏛️ Council votes on new members", set()),
+    "inactive": ("🧹 2-week inactivity rule", set()),
 }
 
 
@@ -93,6 +95,7 @@ AREAS = {
     "court": ("👑 Royal court", {"jobs", "treasury"}),
     "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
     "icebreaker": ("⛏️ Icebreakers", {"question"}),
+    "council": ("🏛️ Council", set()),  # (new-member votes and the inactivity list are posted here)
 }
 
 
@@ -483,6 +486,57 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message(
             f"⏱️ **{what.name}** cooldown reset for {user.mention if user else '**everyone**'}. Go wild. 👑",
             allowed_mentions=discord.AllowedMentions.none())
+
+    @king.command(name="council", description="Add or remove someone from the 🏛️ Royal Council (or see who's on it)")
+    @app_commands.choices(action=[app_commands.Choice(name=n, value=n) for n in ("add", "remove", "list")])
+    async def council(self, interaction: discord.Interaction, action: app_commands.Choice[str], user: discord.Member = None):
+        from .council import council_members, council_role
+        guild = interaction.guild
+        name = S("COUNCIL_ROLE", "🏛️ Royal Council")
+        if action.value == "list" or not user:
+            people = council_members(guild)
+            return await interaction.response.send_message(
+                f"🏛️ **{name}:** " + (", ".join(m.mention for m in people) or "just you") +
+                "\n-# The King and admins always count as council.", ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none())
+        role = council_role(guild)
+        try:
+            if role is None:
+                role = await guild.create_role(name=name, colour=discord.Colour(0xF1C40F), hoist=True,
+                                               reason="The King made a council")
+            if action.value == "add":
+                await user.add_roles(role, reason="Appointed to the council")
+            else:
+                await user.remove_roles(role, reason="Removed from the council")
+        except discord.HTTPException:
+            return await oops(interaction, "⚠️ I can't hand out that role. Give me **Manage Roles** and put my role above it.")
+        await interaction.response.send_message(
+            f"🏛️ {user.mention} {'joins' if action.value == 'add' else 'leaves'} the **{name}**.",
+            allowed_mentions=discord.AllowedMentions.none())
+
+    @king.command(name="safe", description="Protect someone from the 2-week inactivity rule (or undo it)")
+    async def safe(self, interaction: discord.Interaction, user: discord.Member):
+        from .council import data as council_data
+        safe = council_data()["safe"].setdefault(str(interaction.guild_id), [])
+        if str(user.id) in safe:
+            safe.remove(str(user.id))
+            text = f"🧹 {user.display_name} follows the 2-week rule again."
+        else:
+            safe.append(str(user.id))
+            text = f"🛡️ {user.display_name} is safe from the inactivity rule."
+        bank.dirty = True
+        await interaction.response.send_message(text, ephemeral=True)
+
+    @king.command(name="inactive", description="Who's been quiet the longest (and when they'll be removed)")
+    async def inactive(self, interaction: discord.Interaction):
+        from .council import days_quiet, exempt
+        rows = sorted(((days_quiet(m), m) for m in interaction.guild.members if not exempt(m)), key=lambda x: -x[0])
+        warn, days = S("INACTIVE_WARN_DAYS", 10), S("INACTIVE_DAYS", 14)
+        lines = [f"{'🔴' if q >= days else '🟠' if q >= warn else '🟢'} {m.display_name}: {int(q)}d quiet"
+                 for q, m in rows[:25]]
+        await interaction.response.send_message(
+            f"🧹 **Quietest people** (warned at {warn}d, removed at {days}d)\n" + ("\n".join(lines) or "everyone's active 🎉"),
+            ephemeral=True)
 
     @king.command(name="toggle", description="Switch role powers on/off (taxes, kidnapping, sheriff, spy, robbing...)")
     @app_commands.describe(feature="Which one (or everything)", state="On or off (empty = show what's on)")

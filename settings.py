@@ -157,3 +157,13 @@ WITCH_ROLE = "🧙‍♀️ Witch"
 CURSE_MINUTES = 30            # how long a curse lasts (🐸 frog nickname, 💀 hex, 🧈 butterfingers)
 CURSE_COOLDOWN_MINUTES = 60   # the witch waits this long between curses
 BREW_HOURS = 2                # one potion every this many hours (🧪 luck, 👻 invisibility, 💚 antidote)
+
+# ---------- 🏛️ Royal Council + 🧹 inactivity ----------
+COUNCIL_ROLE = "🏛️ Royal Council"  # /king council add @person (the King and admins always count)
+COUNCIL_VOTES = True          # every new member gets an anonymous Keep/Remove vote in the council channel
+COUNCIL_VOTE_HOURS = 24       # the vote closes after this (or when everyone voted). Tie = the King's vote, else keep
+INACTIVE_RULE = True          # no chat or voice for INACTIVE_DAYS = removed (kicked, they can come back).
+INACTIVE_DAYS = 14
+INACTIVE_WARN_DAYS = 10       # friendly warning DM first
+INACTIVE_SAFE_ROLES = []      # roles that are never removed, e.g. ["🌙 Night Owls"]
+INACTIVE_SCAN_LIMIT = 3000    # first start: messages read per channel (last 2 weeks) to see who was active

@@ -150,3 +150,17 @@ Or sell the secret to the victim, or blackmail the thief (/give). 🤫
 /uncurse <@person>            (Witch) lift a curse (charge them with /give... or don't)
 /giveitem <@person> <item>    anyone: give or sell an item/potion
 Gester needs Manage Nicknames for the frog curse.
+
+
+🏛️ ROYAL COUNCIL
+/king council add|remove|list @person     the council (role 🏛️ Royal Council). You (King) + admins always count
+/king here area:🏛️ Council                (in your private council channel) votes + inactivity news go there
+New member joins → anonymous ✅ Keep / ❌ Remove vote. Closes when everyone voted or after 24h.
+Majority wins · tie = the King's vote (no King vote = keep) · Remove = polite DM + kick
+
+🧹 2-WEEK INACTIVITY RULE  (no chat or voice for 14 days = removed; they can come back with a new invite)
+First start: Gester reads the last 2 weeks of chat → ONE list in the council channel → King clicks 🧹 Remove / Not now
+After that automatic: warning DM at 10 days, removed at 14 (always 2+ days after the warning)
+Safe: King, admins, council, royal jobs, bots, INACTIVE_SAFE_ROLES, and /king safe @person
+/king inactive                            who's been quiet the longest
+Gester needs: Kick Members, Read Message History, Server Members Intent (Developer Portal)
