@@ -238,7 +238,17 @@ class Sheriff(commands.Cog):
             try:
                 await member.move_to(cell, reason="In jail")
                 return cell
-            except discord.HTTPException:
+            except discord.HTTPException as e:
+                print(f"⚠️ couldn't move {member} to jail: {e}")
+                j = jailed(member.id) or {}
+                ch = member.guild.get_channel(j.get("channel") or 0)
+                if ch and time.time() - _yelled.get(-member.guild.id, 0) > 600:
+                    _yelled[-member.guild.id] = time.time()
+                    try:
+                        await ch.send(f"⚠️ I couldn't move **{member.display_name}** into **{cell.name}**. Give my role "
+                                      f"**Move Members**, and **View Channel + Connect** in {cell.name}.")
+                    except discord.HTTPException:
+                        pass
                 return False
         return cell
 
@@ -318,6 +328,10 @@ class Sheriff(commands.Cog):
     async def ticker(self):
         now = time.time()
         for uid, j in list(data()["jail"].items()):
+            guild = self.bot.get_guild(j["guild"])
+            member = guild.get_member(int(uid)) if guild else None
+            if member and j["until"] > now and member.voice and member.voice.channel:
+                await self.lock_up(member)  # (catches anyone the voice event missed)
             if j["until"] <= now:
                 await self.release(j["guild"], uid, f"🔓 **{j['name']}** served their time and walks out of jail. "
                                                     "Behave this time. 👀")

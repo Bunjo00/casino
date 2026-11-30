@@ -25,6 +25,7 @@ S = lambda name, default: getattr(config, name, default)  # noqa: E731
 HOUR = 3600
 VAN_NAME = "🚐 The Van"
 
+_warned_perms = {}  # guild id -> when the King was last told about missing permissions
 _muffled = {}  # user id -> when they were last told to use the van chat
 HOSTAGE_ROLES_DEFAULT = ["📦 In The Trunk", "🧸 Hostage", "🪢 Tied To A Chair", "🙊 Duct-Taped"]
 PROOF_OF_LIFE = [
@@ -191,7 +192,13 @@ class Kidnap(commands.Cog):
             if line:
                 await self.announce(member.guild.id, line)
             return True
-        except discord.HTTPException:
+        except discord.HTTPException as e:
+            print(f"⚠️ couldn't drag {member} into {channel}: {e}")
+            if time.time() - _warned_perms.get(member.guild.id, 0) > 600:  # (tell the King once in a while)
+                _warned_perms[member.guild.id] = time.time()
+                await self.announce(member.guild.id, f"⚠️ I couldn't drag **{member.display_name}** into **{channel.name}**. "
+                                                     f"Give my role **Move Members**, and **View Channel + Connect** in "
+                                                     f"{channel.name}.")
             return False
 
     async def tidy_van(self, guild):
@@ -336,6 +343,11 @@ class Kidnap(commands.Cog):
             guild = self.bot.get_guild(rec["guild"])
             if guild is None:
                 continue
+            member = guild.get_member(int(uid))
+            if member and member.voice and member.voice.channel and now <= rec["until"]:
+                spot = await self.hideout(guild, None, member)  # (catches anyone the voice event missed)
+                if spot and member.voice.channel != spot:
+                    await self.drag(member, spot)
             if now > rec["until"]:
                 await self.release(guild, uid, random.choice([
                     f"⛽ {rec['kname']} got bored and dropped **{rec['name']}** off at a gas station. Nobody paid. Ouch. 💔",
