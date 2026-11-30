@@ -34,8 +34,9 @@ from ..ui import GOLD, RED, coins, oops
 
 S = lambda name, default: getattr(config, name, default)  # noqa: E731
 CRIME_NAMES = {"rob": "🦹 robbery", "steal": "🎭 role theft", "kidnap": "🚐 kidnapping", "ransom": "💰 ransom money",
-               "hack": "💻 hacking", "witchcraft": "🧙‍♀️ witchcraft"}
-LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers", "witchcraft": "curse people"}
+               "hack": "💻 hacking", "witchcraft": "🧙‍♀️ witchcraft",
+               "jailbreak": "🏃 jailbreak"}
+LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers", "witchcraft": "curse people", "jailbreak": "break out of jail"}
 JAIL_NAME = "🔒 County Jail"
 
 

@@ -18,7 +18,7 @@ from casino import config
 from casino.bank import bank
 from casino.ui import CasinoError
 
-COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council"]
+COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council", "escape"]
 
 
 class Casino(commands.Bot):
@@ -47,8 +47,8 @@ class Casino(commands.Bot):
 LOOKING = {"balance", "profile", "leaderboard", "wanted", "jail", "jobs", "treasury", "help", "hostages", "locked",
            "games", "shop"}  # (looking at things is fine, doing things isn't)
 LOOKING |= {"badges", "inventory", "career"}
-JAIL_ALLOWED = LOOKING | {"lines", "bail", "use"}
-HOSTAGE_ALLOWED = LOOKING | {"ransom", "unkidnap"}
+JAIL_ALLOWED = LOOKING | {"lines", "bail", "use", "escape"}
+HOSTAGE_ALLOWED = LOOKING | {"ransom", "unkidnap", "escape"}
 
 
 async def only_way_out(interaction):

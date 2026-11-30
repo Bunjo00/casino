@@ -39,6 +39,7 @@ BADGES = {
     "lawman": ("👮", "Lawman", "make 10 arrests", 500),
     "debtfree": ("🕊️", "Debt-Free", "pay off a bank loan", 200),
     "generous": ("🎁", "Generous", "give away 1,000 coins in total", 200),
+    "houdini": ("🏃", "Houdini", "escape from jail or a kidnapper", 300),
     "ribbit": ("🐸", "Ribbit", "get turned into a frog by the Witch", 50),
     "hexmaster": ("🧙‍♀️", "Hex Master", "curse 10 people", 500),
 }

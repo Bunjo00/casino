@@ -164,3 +164,7 @@ After that automatic: warning DM at 10 days, removed at 14 (always 2+ days after
 Safe: King, admins, council, royal jobs, bots, INACTIVE_SAFE_ROLES, and /king safe @person
 /king inactive                            who's been quiet the longest
 Gester needs: Kick Members, Read Message History, Server Members Intent (Developer Portal)
+
+
+🏃 /escape  (in jail or kidnapped)
+Pick 1 of 3 ways out, one works. Win = free (jailbreak = a crime 👮) · Lose = +5 min jail / ransom +10%. Every 15 min.

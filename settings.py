@@ -170,3 +170,8 @@ INACTIVE_SCAN_LIMIT = 3000    # first start: messages read per channel (last 2 w
 
 # ---------- 🎲 reroll ----------
 REROLL_COOLDOWN_HOURS = 24   # wait between /reroll (reset it anytime with /king reset what:🎲 /reroll)
+
+# ---------- 🏃 /escape (jail or kidnapped) ----------
+ESCAPE_COOLDOWN_MINUTES = 15  # one try every this many minutes
+ESCAPE_FAIL_MINUTES = 5       # caught escaping jail: this much extra jail time
+ESCAPE_FAIL_RANSOM = 10       # caught escaping the van: the ransom goes up this %
