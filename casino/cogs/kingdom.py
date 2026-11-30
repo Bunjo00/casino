@@ -514,6 +514,8 @@ class Kingdom(commands.Cog):
             if role is None:
                 role = await guild.create_role(name=name, colour=discord.Colour(0xF1C40F), hoist=True,
                                                reason="The King made a council")
+            if not role.hoist:  # (show the council as its own group in the member list)
+                await role.edit(hoist=True, reason="Council shows separately")
             if action.value == "add":
                 await user.add_roles(role, reason="Appointed to the council")
             else:
