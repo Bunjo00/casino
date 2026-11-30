@@ -60,7 +60,7 @@ FEATURES = {
     "spy": ("🕵️ Spy", {"investigate", "tip"}),
     "rob": ("💰 Robbing", {"rob"}),
     "steal": ("🎭 Role stealing", {"steal"}),
-    "jailchat": ("💬 Jail chat only", set()),
+    "jailchat": ("💬 Jail & van chat only", set()),
     "work": ("💼 Careers & /work", {"work", "career"}),
     "items": ("🎒 Shop items", {"use", "giveitem"}),
     "witch": ("🧙‍♀️ Witch", {"curse", "brew", "uncurse"}),
@@ -95,7 +95,8 @@ AREAS = {
     "court": ("👑 Royal court", {"jobs", "treasury"}),
     "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
     "icebreaker": ("⛏️ Icebreakers", {"question"}),
-    "council": ("🏛️ Council", set()),  # (new-member votes and the inactivity list are posted here)
+    "council": ("🏛️ Council", set()),
+    "hideout": ("🚐 Kidnap hideout", set()),  # (hostages can only talk here; kidnap news is posted here)  # (new-member votes and the inactivity list are posted here)
 }
 
 

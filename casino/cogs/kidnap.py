@@ -25,6 +25,7 @@ S = lambda name, default: getattr(config, name, default)  # noqa: E731
 HOUR = 3600
 VAN_NAME = "🚐 The Van"
 
+_muffled = {}  # user id -> when they were last told to use the van chat
 HOSTAGE_ROLES_DEFAULT = ["📦 In The Trunk", "🧸 Hostage", "🪢 Tied To A Chair", "🙊 Duct-Taped"]
 PROOF_OF_LIFE = [
     "📸 {v} is fine. They've been given a juice box.",
@@ -175,6 +176,8 @@ class Kidnap(commands.Cog):
                 van = await guild.create_voice_channel(VAN_NAME, reason="Somebody got kidnapped", overwrites={
                     guild.default_role: discord.PermissionOverwrite(connect=False),
                     guild.me: discord.PermissionOverwrite(connect=True, move_members=True, view_channel=True)})
+                data().setdefault("made_vans", []).append(van.id)
+                save()
             for m in (kidnapper, victim):
                 if m:
                     await van.set_permissions(m, connect=True, view_channel=True)
@@ -193,13 +196,52 @@ class Kidnap(commands.Cog):
 
     async def tidy_van(self, guild):
         van = discord.utils.get(guild.voice_channels, name=VAN_NAME)
+        if van and (van.id == data()["hideout"].get(str(guild.id)) or van.id not in data().get("made_vans", [])):
+            return  # (never delete a channel the King made or picked)
         if van and not van.members and not any(h["guild"] == guild.id for h in data()["held"].values()):
             try:
                 await van.delete(reason="Nobody's kidnapped anymore")
             except discord.HTTPException:
                 pass
 
+    def van_chat(self, guild):
+        from .kingdom import area_channel
+        return area_channel(guild, "hideout")
+
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        """Hostages can only talk in the van chat (if the King picked one with /king here area:🚐 Kidnap hideout)."""
+        if message.author.bot or not message.guild or not held(message.author.id):
+            return
+        from .kingdom import is_on
+        cell = self.van_chat(message.guild)
+        if not cell or message.channel.id == cell.id or not is_on(message.guild.id, "jailchat") \
+                or not is_on(message.guild.id, "kidnap"):
+            return
+        try:
+            await message.delete()
+        except discord.HTTPException:
+            return
+        if time.time() - _muffled.get(message.author.id, 0) > 60:
+            _muffled[message.author.id] = time.time()
+            try:
+                await message.channel.send(random.choice([
+                    f"📦 *Mmmph mmph!* {message.author.mention} is yelling from the trunk. Hostages talk in {cell.mention}.",
+                    f"🪢 {message.author.mention} wriggled a hand free to type... the kidnapper noticed. Use {cell.mention}.",
+                    f"🙊 Duct tape says no, {message.author.mention}. You can talk in {cell.mention}."]), delete_after=15)
+            except discord.HTTPException:
+                pass
+
     async def announce(self, guild_id, text, held_rec=None):
+        guild = self.bot.get_guild(guild_id)
+        chat = self.van_chat(guild) if guild else None
+        if chat and text:  # (everything kidnap-related also goes to the van chat)
+            try:
+                await chat.send(text, allowed_mentions=discord.AllowedMentions.none())
+            except discord.HTTPException:
+                pass
+            if (held_rec or {}).get("channel") == chat.id:
+                return
         channel = self.bot.get_channel((held_rec or {}).get("channel", 0))
         if channel is None:
             guild = self.bot.get_guild(guild_id)
@@ -239,6 +281,14 @@ class Kidnap(commands.Cog):
             spot = await self.hideout(guild, kidnapper, victim)
             if spot and await self.drag(victim, spot):
                 text += f"\n🚐 They've been thrown into **{spot.name}**. Say hi, {victim.display_name}."
+        chat = self.van_chat(guild)
+        if chat and chat.id != channel.id:
+            try:
+                await chat.send(f"📦 **{victim.mention} has been thrown in the van!** You'll be talking in here for a while.\n"
+                                f"💰 Ransom: {coins(amount)} · anyone can `/ransom` you · or hope for a hero (`/rescue`) "
+                                f"or the 👮 Sheriff.")
+            except discord.HTTPException:
+                pass
         return text + "\n\n" + ransom_note(victim.display_name, amount)
 
     async def release(self, guild, uid, text):
