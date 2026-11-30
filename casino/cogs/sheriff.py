@@ -359,6 +359,10 @@ class Sheriff(commands.Cog):
             return await oops(interaction, "👑 You can't arrest the King. The King IS the law.")
         if jailed(suspect.id):
             return await oops(interaction, f"🔒 {suspect.display_name} is already in jail.")
+        from .kidnap import held
+        if held(suspect.id):
+            return await oops(interaction, f"📦 {suspect.display_name} is tied up in a trunk somewhere. "
+                                           "Rescue them first (`/rescue`), then arrest them.")
         wait = int(data()["last_arrest"].get(str(cop.id), 0) + S("ARREST_COOLDOWN_MINUTES", 10) * 60 - now)
         if wait > 0:
             return await oops(interaction, f"📝 Still doing paperwork from the last arrest. {wait // 60 + 1} min.")

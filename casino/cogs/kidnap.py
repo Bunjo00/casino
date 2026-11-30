@@ -334,6 +334,9 @@ class Kidnap(commands.Cog):
         rec = held(member.id)
         if not rec or rec["guild"] != member.guild.id or after.channel is None:
             return
+        from .sheriff import jailed
+        if jailed(member.id):
+            return  # (jail wins: never fight the jail over who gets them)
         spot = await self.hideout(member.guild, None, member)
         if spot and after.channel != spot:
             await asyncio.sleep(1)
@@ -349,7 +352,8 @@ class Kidnap(commands.Cog):
             if guild is None:
                 continue
             member = guild.get_member(int(uid))
-            if member and member.voice and member.voice.channel and now <= rec["until"]:
+            from .sheriff import jailed
+            if member and member.voice and member.voice.channel and now <= rec["until"] and not jailed(member.id):
                 spot = await self.hideout(guild, None, member)  # (catches anyone the voice event missed)
                 if spot and member.voice.channel != spot:
                     await self.drag(member, spot)
@@ -386,6 +390,9 @@ class Kidnap(commands.Cog):
             return await oops(interaction, "🧾 The Tax Collector is untouchable. You two are basically coworkers.")
         if held(victim.id):
             return await oops(interaction, f"📦 {victim.display_name} is already kidnapped.")
+        from .sheriff import jailed
+        if jailed(victim.id):
+            return await oops(interaction, f"🔒 {victim.display_name} is in jail. The van can't fit through the bars.")
         from .items import shield_message, take_item
         if shield_message(victim):
             return await oops(interaction, shield_message(victim))
