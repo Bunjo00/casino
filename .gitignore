@@ -5,3 +5,5 @@ data.json
 graveyard.json
 roles.json
 __pycache__/
+casino.json.bak
+casino.json.broken-*

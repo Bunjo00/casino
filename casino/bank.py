@@ -24,11 +24,25 @@ class Bank:
             with open(path, encoding="utf-8") as f:
                 self.data.update(json.load(f))
         except FileNotFoundError:
-            self._import_old()
-        except json.JSONDecodeError:
-            backup = path + f".broken-{int(time.time())}"
-            os.replace(path, backup)
-            print(f"⚠️ casino.json was damaged, saved it as {backup} and started fresh")
+            if not self._load_backup():
+                self._import_old()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            broken = path + f".broken-{int(time.time())}"
+            os.replace(path, broken)
+            print(f"⚠️ casino.json was damaged (power cut?), kept it as {broken}")
+            if not self._load_backup():
+                print("⚠️ no backup either, starting fresh")
+
+    def _load_backup(self):
+        """casino.json.bak = the last good save from a few hours ago."""
+        try:
+            with open(self.path + ".bak", encoding="utf-8") as f:
+                self.data.update(json.load(f))
+            print("💾 loaded the backup (casino.json.bak)")
+            self.dirty = True
+            return True
+        except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+            return False
 
     def _import_old(self):
         blackjack, graveyard, roles = config.OLD_FILES
@@ -60,9 +74,18 @@ class Bank:
     def save(self):
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=1)
+            json.dump(self.data, f, separators=(",", ":"), ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())  # (really on the SD card, so a power cut can't leave an empty file)
         os.replace(tmp, self.path)
         self.dirty = False
+        if time.time() - getattr(self, "_last_backup", 0) > 3 * 3600:  # a spare copy every 3 hours
+            self._last_backup = time.time()
+            try:
+                import shutil
+                shutil.copyfile(self.path, self.path + ".bak")
+            except OSError:
+                pass
 
     async def autosave(self):
         while True:

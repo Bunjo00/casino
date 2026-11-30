@@ -44,6 +44,13 @@ class Escape(discord.ui.View):
             return False
         return True
 
+    async def on_timeout(self):
+        if getattr(self, "message", None):
+            try:
+                await self.message.edit(content="⌛ Too slow! The guard walked by. (`/escape` again later)", view=None)
+            except discord.HTTPException:
+                pass
+
     def pick(self, works, label):
         async def callback(interaction):
             self.stop()
@@ -71,7 +78,12 @@ class EscapeCog(commands.Cog, name="EscapeGame"):
         bank.dirty = True
         intro = ("🔒 **JAILBREAK!** Pick your way out (one of these works):" if where == "jail" else
                  "📦 **ESCAPE THE VAN!** Pick your way out (one of these works):")
-        await interaction.response.send_message(intro, view=Escape(self, interaction.user, where))
+        view = Escape(self, interaction.user, where)
+        await interaction.response.send_message(intro, view=view)
+        try:
+            view.message = await interaction.original_response()
+        except discord.HTTPException:
+            pass
 
     async def result(self, interaction, user, where, works, label):
         from .kidnap import held

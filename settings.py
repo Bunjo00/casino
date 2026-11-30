@@ -175,3 +175,8 @@ REROLL_COOLDOWN_HOURS = 24   # wait between /reroll (reset it anytime with /king
 ESCAPE_COOLDOWN_MINUTES = 15  # one try every this many minutes
 ESCAPE_FAIL_MINUTES = 5       # caught escaping jail: this much extra jail time
 ESCAPE_FAIL_RANSOM = 10       # caught escaping the van: the ransom goes up this %
+
+# ---------- 🌟 Lucky Hour ----------
+LUCKY_HOUR = True             # once a day, at a random time, every casino win pays extra for an hour
+LUCKY_HOUR_BONUS = 25         # +this % on wins during the Lucky Hour
+LUCKY_HOUR_RANGE = (14, 22)   # it starts somewhere between these hours (Pi's clock)

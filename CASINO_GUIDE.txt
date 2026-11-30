@@ -168,3 +168,5 @@ Gester needs: Kick Members, Read Message History, Server Members Intent (Develop
 
 🏃 /escape  (in jail or kidnapped)
 Pick 1 of 3 ways out, one works. Win = free (jailbreak = a crime 👮) · Lose = +5 min jail / ransom +10%. Every 15 min.
+
+🌟 LUCKY HOUR: once a day at a random time (afternoon/evening), every casino win pays +25% for an hour. Announced in the casino.

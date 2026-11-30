@@ -69,7 +69,7 @@ def feature_on(guild_id, key):
 def seen(guild_id, uid, when=None):
     acts = data()["activity"].setdefault(str(guild_id), {})
     when = when or time.time()
-    if when > acts.get(str(uid), 0):
+    if when - acts.get(str(uid), 0) > 3600:  # (once an hour is plenty: saves the SD card from constant writing)
         acts[str(uid)] = when
         data()["warned"].get(str(guild_id), {}).pop(str(uid), None)
         bank.dirty = True
