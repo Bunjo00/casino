@@ -445,10 +445,11 @@ class Kingdom(commands.Cog):
     @app_commands.choices(what=[app_commands.Choice(name=n, value=v) for n, v in [
         ("⚡ Everything (not daily)", "all"), ("💼 /work", "work"), ("💰 /rob", "rob"), ("🎭 /steal", "steal"),
         ("🦹 /kidnap", "kidnap"), ("🦸 /rescue", "rescue"), ("🧙‍♀️ /curse", "curse"), ("🫕 /brew", "brew"),
-        ("🕵️ /investigate", "investigate"), ("👮 /arrest", "arrest"), ("🎁 /daily + /weekly", "daily")]])
+        ("🕵️ /investigate", "investigate"), ("👮 /arrest", "arrest"), ("🎲 /reroll", "reroll"),
+        ("🎁 /daily + /weekly", "daily")]])
     async def reset(self, interaction: discord.Interaction, what: app_commands.Choice[str], user: discord.Member = None):
         from . import kidnap, sheriff, steal, witch, work
-        kinds = ["work", "rob", "steal", "kidnap", "rescue", "curse", "brew", "investigate", "arrest"] \
+        kinds = ["work", "rob", "steal", "kidnap", "rescue", "curse", "brew", "investigate", "arrest", "reroll"] \
             if what.value == "all" else [what.value]
         uid = str(user.id) if user else None
 
@@ -485,6 +486,12 @@ class Kingdom(commands.Cog):
                 clear(sheriff.data()["last_spy"])
             elif k == "arrest":
                 clear(sheriff.data()["last_arrest"])
+            elif k == "reroll":
+                from .reroll import data as reroll_data, save as reroll_save
+                for key, entry in reroll_data().get(str(interaction.guild_id), {}).items():
+                    if isinstance(entry, dict) and (not uid or key == uid):
+                        entry.pop("last", None)
+                reroll_save()
         bank.dirty = True
         await interaction.response.send_message(
             f"⏱️ **{what.name}** cooldown reset for {user.mention if user else '**everyone**'}. Go wild. 👑",

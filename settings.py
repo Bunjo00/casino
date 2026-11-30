@@ -167,3 +167,6 @@ INACTIVE_DAYS = 14
 INACTIVE_WARN_DAYS = 10       # friendly warning DM first
 INACTIVE_SAFE_ROLES = []      # roles that are never removed, e.g. ["🌙 Night Owls"]
 INACTIVE_SCAN_LIMIT = 3000    # first start: messages read per channel (last 2 weeks) to see who was active
+
+# ---------- 🎲 reroll ----------
+REROLL_COOLDOWN_HOURS = 24   # wait between /reroll (reset it anytime with /king reset what:🎲 /reroll)

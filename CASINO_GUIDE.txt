@@ -26,7 +26,6 @@ Every game has a "Play again" button.
 /reroll                       get a personal role with a random funny name and color (once a day)
                               On cooldown? Pay 500 coins to reroll right away
 /ratings                      most liked / disliked names (rate them with 👍 👎 after each reroll)
-/cooldown set|default|reset   admins: change the reroll wait
 
 ---------- ICEBREAKERS & QUESTION OF THE HOUR ----------
 /question [kind]              post a random question, would you rather, or this or that (anyone)

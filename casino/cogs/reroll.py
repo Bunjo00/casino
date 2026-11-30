@@ -11,7 +11,7 @@ from .. import config
 from ..bank import bank
 from ..ui import coins, oops
 
-DEFAULT_COOLDOWN = 24 * 60 * 60
+DEFAULT_COOLDOWN = getattr(config, "REROLL_COOLDOWN_HOURS", 24) * 60 * 60
 SKIP_PRICE = getattr(config, "REROLL_SKIP_PRICE", 500)  # coins to skip the cooldown (0 = off)
 
 NAME_POOLS = {
@@ -304,36 +304,6 @@ class Reroll(commands.Cog):
         embed.add_field(name="👍 Most liked", value="\n".join(liked) or "None yet")
         embed.add_field(name="👎 Most disliked", value="\n".join(disliked) or "None yet")
         await interaction.response.send_message(embed=embed)
-
-    cooldown = app_commands.Group(name="cooldown", description="Manage the reroll cooldown",
-                                  default_permissions=discord.Permissions(manage_guild=True), guild_only=True)
-
-    @cooldown.command(name="set", description="Set how long users wait between rerolls")
-    async def cd_set(self, interaction: discord.Interaction, hours: app_commands.Range[int, 0, 720] = 0,
-                     minutes: app_commands.Range[int, 0, 59] = 0):
-        data().setdefault("cooldowns", {})[str(interaction.guild_id)] = hours * 3600 + minutes * 60
-        save()
-        await interaction.response.send_message(f"✅ Cooldown set to {hours}h {minutes}m.", ephemeral=True)
-
-    @cooldown.command(name="default", description="Restore the default cooldown (24h)")
-    async def cd_default(self, interaction: discord.Interaction):
-        data().get("cooldowns", {}).pop(str(interaction.guild_id), None)
-        save()
-        await interaction.response.send_message("✅ Cooldown back to default (24h).", ephemeral=True)
-
-    @cooldown.command(name="reset", description="Let a user (or everyone) reroll right now")
-    async def cd_reset(self, interaction: discord.Interaction, user: discord.Member = None):
-        users = data().get(str(interaction.guild_id), {})
-        if user:
-            users.get(str(user.id), {}).pop("last", None)
-            msg = f"✅ {user.mention} can reroll now."
-        else:
-            for entry in users.values():
-                if isinstance(entry, dict):
-                    entry.pop("last", None)
-            msg = "✅ Everyone can reroll now."
-        save()
-        await interaction.response.send_message(msg, ephemeral=True)
 
 
 async def setup(bot):
