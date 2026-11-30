@@ -196,6 +196,11 @@ class Kidnap(commands.Cog):
             print(f"⚠️ couldn't drag {member} into {channel}: {e}")
             if time.time() - _warned_perms.get(member.guild.id, 0) > 600:  # (tell the King once in a while)
                 _warned_perms[member.guild.id] = time.time()
+                from .kingdom import report
+                text = (f"⚠️ I couldn't drag **{member.display_name}** into **{channel.name}**. Give my role "
+                        f"**Move Members**, and **View Channel + Connect** in {channel.name}.")
+                if await report(member.guild, text):
+                    return False
                 await self.announce(member.guild.id, f"⚠️ I couldn't drag **{member.display_name}** into **{channel.name}**. "
                                                      f"Give my role **Move Members**, and **View Channel + Connect** in "
                                                      f"{channel.name}.")

@@ -121,7 +121,10 @@ class Witch(commands.Cog):
             try:
                 await victim.edit(nick=f"🐸 {victim.display_name}"[:32], reason="Cursed by the Witch")
             except discord.HTTPException:
-                extra = "\n-# (I couldn't change their nickname: give me **Manage Nicknames**. Imagine it.)"
+                from .kingdom import report
+                if not await report(guild, f"⚠️ I couldn't frog **{victim.display_name}**'s nickname: give me **Manage "
+                                           "Nicknames** and put my role above theirs."):
+                    extra = "\n-# (I couldn't change their nickname: give me **Manage Nicknames**. Imagine it.)"
         data()["curses"][str(victim.id)] = rec
         bank.dirty = True
         from .sheriff import log_crime

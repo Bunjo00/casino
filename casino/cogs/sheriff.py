@@ -242,8 +242,14 @@ class Sheriff(commands.Cog):
                 print(f"⚠️ couldn't move {member} to jail: {e}")
                 j = jailed(member.id) or {}
                 ch = member.guild.get_channel(j.get("channel") or 0)
-                if ch and time.time() - _yelled.get(-member.guild.id, 0) > 600:
+                if time.time() - _yelled.get(-member.guild.id, 0) > 600:
                     _yelled[-member.guild.id] = time.time()
+                    from .kingdom import report
+                    if await report(member.guild, f"⚠️ I couldn't move **{member.display_name}** into **{cell.name}**. "
+                                                  f"Give my role **Move Members**, and **View Channel + Connect** in {cell.name}."):
+                        return False
+                    if not ch:
+                        return False
                     try:
                         await ch.send(f"⚠️ I couldn't move **{member.display_name}** into **{cell.name}**. Give my role "
                                       f"**Move Members**, and **View Channel + Connect** in {cell.name}.")

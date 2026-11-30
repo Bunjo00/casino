@@ -96,7 +96,8 @@ AREAS = {
     "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
     "icebreaker": ("⛏️ Icebreakers", {"question"}),
     "council": ("🏛️ Council", set()),
-    "hideout": ("🚐 Kidnap hideout", set()),  # (hostages can only talk here; kidnap news is posted here)  # (new-member votes and the inactivity list are posted here)
+    "hideout": ("🚐 Kidnap hideout", set()),
+    "logs": ("🛠️ Bot logs", set()),  # (permission problems and other warnings go here)  # (hostages can only talk here; kidnap news is posted here)  # (new-member votes and the inactivity list are posted here)
 }
 
 
@@ -107,6 +108,18 @@ def areas(guild_id):
 def area_channel(guild, area):
     """The channel the King picked for this area (or None)."""
     return guild.get_channel(areas(guild.id).get(area, 0)) if guild else None
+
+
+async def report(guild, text):
+    """Sends a warning to the 🛠️ Bot logs channel. False if there isn't one (then the caller posts it itself)."""
+    channel = area_channel(guild, "logs")
+    if not channel:
+        return False
+    try:
+        await channel.send(f"🛠️ {text}", allowed_mentions=discord.AllowedMentions.none())
+    except discord.HTTPException:
+        return False
+    return True
 
 
 def wrong_area(interaction, command_name):

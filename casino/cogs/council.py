@@ -189,6 +189,9 @@ async def kick_quiet(member):
         data()["warned"].get(str(member.guild.id), {}).pop(str(member.id), None)
         return True
     except discord.HTTPException:
+        from .kingdom import report
+        await report(member.guild, f"⚠️ I couldn't remove **{member.display_name}** (inactive): give me **Kick Members** "
+                                   "and put my role above theirs.")
         return False
 
 
@@ -282,8 +285,10 @@ class Council(commands.Cog):
                 try:
                     await member.kick(reason="Royal Council vote")
                 except discord.HTTPException:
-                    if channel:
-                        await channel.send("⚠️ I couldn't remove them: give me **Kick Members** and put my role above theirs.")
+                    from .kingdom import report
+                    text = f"⚠️ I couldn't remove **{member.display_name}**: give me **Kick Members** and put my role above theirs."
+                    if not await report(guild, text) and channel:
+                        await channel.send(text)
 
     @tasks.loop(minutes=5)
     async def ticker(self):
