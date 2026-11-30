@@ -1,11 +1,11 @@
-"""🛒 Shop items: things you buy with /buy and keep in your /inventory.
+"""🛒 Shop items: things you buy in /shop and keep in your /inventory.
 
 🛡️ Shield        1h safe from /rob, /steal and /kidnap (used right away)
 🔓 Lockpick      better /steal chance (used up automatically on your next steal)
-🃏 Jail card     /use it in jail to walk out
+🃏 Jail card     use it in jail to walk out
 🧨 Smoke bomb    escape the next kidnapping (used up automatically)
-🕶️ Disguise      the Spy's next /investigate on you fails (used up automatically)
-🍀 Lucky charm   +LUCKY_BONUS% on your next game win (/use it first)
+🕶️ Disguise      the Spy's next /spy on you fails (used up automatically)
+🍀 Lucky charm   +LUCKY_BONUS% on your next game win (use it first)
 
 Prices: ITEM_PRICES in settings.py.
 """
@@ -24,18 +24,18 @@ S = lambda name, default: getattr(config, name, default)  # noqa: E731
 ITEMS = {
     "shield": ("🛡️", "Shield", 500, "1 hour safe from rob, steal and kidnap (starts when you buy it)"),
     "lockpick": ("🔓", "Lockpick", 300, "much better chance on your next /steal (used automatically)"),
-    "jailcard": ("🃏", "Get Out of Jail card", 800, "/use it in jail to walk right out"),
+    "jailcard": ("🃏", "Get Out of Jail card", 800, "use it in jail to walk right out"),
     "smoke": ("🧨", "Smoke bomb", 400, "escape the next kidnapping (used automatically)"),
     "disguise": ("🕶️", "Disguise", 600, "the Spy's next investigation of you fails (used automatically)"),
-    "charm": ("🍀", "Lucky charm", 200, "/use it: +10% on your next game win"),
+    "charm": ("🍀", "Lucky charm", 200, "use it: +10% on your next game win"),
 }
 
 
-# 🧙‍♀️ potions: only the Witch can make them (/brew), then sell or give them away (/giveitem)
+# 🧙‍♀️ potions: only the Witch can make them (/brew), then sell or give them away (/give)
 POTIONS = {
-    "luckpotion": ("🧪", "Luck potion", 0, "/use it: +25% on your next win"),
+    "luckpotion": ("🧪", "Luck potion", 0, "use it: +25% on your next win"),
     "invis": ("👻", "Invisibility potion", 0, "the Spy's next investigation of you fails (used automatically)"),
-    "antidote": ("💚", "Antidote", 0, "/use it to break a curse on you"),
+    "antidote": ("💚", "Antidote", 0, "use it to break a curse on you"),
 }
 ALL = {**ITEMS, **POTIONS}
 
@@ -96,6 +96,24 @@ def charm_hook(uid, bet, payout):
             bank.dirty = True
 
 
+USABLE = ("jailcard", "charm", "luckpotion", "antidote")  # (the rest work by themselves)
+
+
+class UseButtons(discord.ui.View):
+    def __init__(self, cog, uid, keys):
+        super().__init__(timeout=300)
+        self.cog, self.uid = cog, uid
+        for k in keys:
+            b = discord.ui.Button(label=f"Use {ALL[k][1]}", emoji=ALL[k][0], style=discord.ButtonStyle.blurple)
+            b.callback = self.go(k)
+            self.add_item(b)
+
+    def go(self, key):
+        async def callback(interaction):
+            await self.cog.use(interaction, key)
+        return callback
+
+
 class Items(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -116,18 +134,22 @@ class Items(commands.Cog):
         c = curse_of(user.id)
         if c:
             lines.append(f"🧙‍♀️ *cursed: {c['label']}*")
+        mine = user.id == interaction.user.id
         embed = discord.Embed(title=f"🎒 {user.display_name}'s stuff", color=GOLD,
                               description="\n".join(lines) or "Empty. Just lint and a bus ticket. `/shop`")
-        await interaction.response.send_message(embed=embed, ephemeral=user.id == interaction.user.id)
+        if mine and lines:
+            embed.set_footer(text="Use something with the buttons · give it away with /give")
+        usable = [k for k in USABLE if has(user.id, k)] if mine else []
+        if usable:
+            return await interaction.response.send_message(embed=embed, view=UseButtons(self, user.id, usable), ephemeral=True)
+        await interaction.response.send_message(embed=embed, ephemeral=mine)
 
-    @app_commands.command(name="use", description="🎒 Use an item (jail card, lucky charm)")
-    @app_commands.choices(item=[app_commands.Choice(name=label(k), value=k)
-                                for k in ("jailcard", "charm", "luckpotion", "antidote")])
-    async def use(self, interaction: discord.Interaction, item: app_commands.Choice[str]):
+    async def use(self, interaction, item):
+        """item = a key like "jailcard" (from the 🎒 buttons under /inventory)."""
         uid = interaction.user.id
-        if not has(uid, item.value):
-            return await oops(interaction, f"🎒 You don't have a {label(item.value)}. `/shop`")
-        if item.value == "jailcard":
+        if not has(uid, item):
+            return await oops(interaction, f"🎒 You don't have a {label(item)}. `/shop`")
+        if item == "jailcard":
             from .sheriff import jailed
             j = jailed(uid)
             if not j:
@@ -139,7 +161,7 @@ class Items(commands.Cog):
                 await cog.release(j["guild"], uid, None)
             from . import badges
             badges.unlock(uid, "card")
-        elif item.value == "antidote":
+        elif item == "antidote":
             from .witch import curse_of
             if not curse_of(uid):
                 return await oops(interaction, "💚 You're not cursed. Save it for when the Witch gets you.")
@@ -151,26 +173,16 @@ class Items(commands.Cog):
         else:
             if effects(uid).get("charm"):
                 return await oops(interaction, "🍀 You already have some luck going. One at a time!")
-            take_item(uid, item.value)
-            pct = 25 if item.value == "luckpotion" else S("LUCKY_BONUS", 10)
+            take_item(uid, item)
+            pct = 25 if item == "luckpotion" else S("LUCKY_BONUS", 10)
             effects(uid)["charm"] = pct
-            await interaction.response.send_message(f"{ALL[item.value][0]} Luck active: +{pct}% on your next win.",
+            await interaction.response.send_message(f"{ALL[item][0]} Luck active: +{pct}% on your next win.",
                                                     ephemeral=True)
 
-    @app_commands.command(name="giveitem", description="🎁 Give (or sell) an item to someone")
-    @app_commands.choices(item=[app_commands.Choice(name=label(k), value=k) for k in ALL])
-    async def giveitem(self, interaction: discord.Interaction, user: discord.Member, item: app_commands.Choice[str]):
-        uid = interaction.user.id
-        if user.bot or user.id == uid:
-            return await oops(interaction, "🤨 Pick a real person.")
-        if not take_item(uid, item.value):
-            return await oops(interaction, f"🎒 You don't have a {label(item.value)}.")
-        give_item(user.id, item.value)
-        await interaction.response.send_message(f"🎁 {interaction.user.mention} gave {user.mention} a **{label(item.value)}**!")
 
 
 async def buy_item(interaction, key):
-    """Called by /buy for items."""
+    """Called by the /shop menu for items."""
     uid = interaction.user.id
     cost = price(key)
     if not bank.take(uid, cost):

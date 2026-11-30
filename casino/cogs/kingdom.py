@@ -41,10 +41,10 @@ JOBS = {
                             "-# They can `/arrest` robbers and kidnappers (see `/wanted`). Crime doesn't pay anymore. 🤠"},
     "spy": {"title": "Spy", "emoji": "🕵️", "setting": "SPY_ROLE", "color": 0x2F3136, "secret": True,
             "announce": "🕵️ {user}, you are now the King's **Spy**. Tell no one. 🤫\n"
-                        "-# `/investigate @victim` finds out who robbed them · `/tip @thief` tells the Sheriff (you get a cut)"},
+                        "-# `/spy @victim` finds out who robbed them · then 📨 tip the Sheriff (you get a cut)"},
     "witch": {"title": "Witch", "emoji": "🧙‍♀️", "setting": "WITCH_ROLE", "color": 0x8E44AD,
               "announce": "🧙‍♀️ **By order of the King**, {user} is now the **Witch**!\n"
-                          "-# `/curse` people (🐸 frog, 💀 hex, 🧈 butterfingers), `/brew` potions, `/uncurse` for a price. "
+                          "-# `/curse` people (🐸 frog, 💀 hex, 🧈 butterfingers), `/brew` potions, lift curses for a price. "
                           "Witchcraft is still a crime though... 👮🔥"},
     "kidnapper": {"title": "Kidnapper", "emoji": "🦹", "setting": "KIDNAPPER_ROLE", "color": 0x2C2F33,
                   "announce": "🦹 **By (secret) order of the King**, {user} is now the **Kidnapper**!\n"
@@ -57,13 +57,13 @@ FEATURES = {
     "tax": ("🧾 Taxes", {"tax", "taxday"}),
     "kidnap": ("🦹 Kidnapping", {"kidnap"}),
     "sheriff": ("👮 Sheriff & jail", {"arrest"}),
-    "spy": ("🕵️ Spy", {"investigate", "tip"}),
+    "spy": ("🕵️ Spy", {"spy"}),
     "rob": ("💰 Robbing", {"rob"}),
     "steal": ("🎭 Role stealing", {"steal"}),
     "jailchat": ("💬 Jail & van chat only", set()),
-    "work": ("💼 Careers & /work", {"work", "career"}),
-    "items": ("🎒 Shop items", {"use", "giveitem"}),
-    "witch": ("🧙‍♀️ Witch", {"curse", "brew", "uncurse"}),
+    "work": ("💼 Careers & /work", {"work"}),
+    "items": ("🎒 Shop items", {"inventory"}),
+    "witch": ("🧙‍♀️ Witch", {"curse", "brew"}),
     "council": ("🏛️ Council votes on new members", set()),
     "inactive": ("🧹 2-week inactivity rule", set()),
 }
@@ -89,11 +89,11 @@ def blocked_by(guild_id, command_name):
 # Areas: "/king here area:🛒 Shop" inside a channel = those commands only work there (and Gester posts there)
 AREAS = {
     "casino": ("🎰 Casino games", set()),  # (uses the casino channel list, like /casino channel)
-    "shop": ("🛒 Shop", {"shop", "buy", "inventory", "use", "giveitem"}),
+    "shop": ("🛒 Shop", {"shop", "inventory"}),
     "badges": ("🏅 Achievements", {"badges"}),
-    "work": ("💼 Career center", {"work", "career"}),
+    "work": ("💼 Career center", {"work"}),
     "court": ("👑 Royal court", {"jobs", "treasury"}),
-    "jail": ("🔒 Jail chat", {"lines", "bail", "jail"}),
+    "jail": ("🔒 Jail chat", {"jail"}),
     "icebreaker": ("⛏️ Icebreakers", {"question"}),
     "council": ("🏛️ Council", set()),
     "hideout": ("🚐 Kidnap hideout", set()),
@@ -274,7 +274,7 @@ class Kingdom(commands.Cog):
         embed = discord.Embed(title="👑 The Royal Court", color=GOLD,
                               description=f"👑 **King:** {king.mention if king else 'the server owner'}")
         powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`",
-                  "spy": "`/investigate` · `/tip`", "witch": "`/curse` · `/brew` · `/uncurse`"}
+                  "spy": "`/spy`", "witch": "`/curse` · `/brew`"}
         for key, info in JOBS.items():
             role = discord.utils.get(guild.roles, name=job_role_name(key))
             holders = [m.mention for m in role.members] if role else []
@@ -457,9 +457,9 @@ class Kingdom(commands.Cog):
     @app_commands.describe(what="Which cooldown", user="Only this person (empty = everyone)")
     @app_commands.choices(what=[app_commands.Choice(name=n, value=v) for n, v in [
         ("⚡ Everything (not daily)", "all"), ("💼 /work", "work"), ("💰 /rob", "rob"), ("🎭 /steal", "steal"),
-        ("🦹 /kidnap", "kidnap"), ("🦸 /rescue", "rescue"), ("🧙‍♀️ /curse", "curse"), ("🫕 /brew", "brew"),
-        ("🕵️ /investigate", "investigate"), ("👮 /arrest", "arrest"), ("🎲 /reroll", "reroll"),
-        ("🎁 /daily + /weekly", "daily")]])
+        ("🦹 /kidnap", "kidnap"), ("🦸 rescue", "rescue"), ("🧙‍♀️ /curse", "curse"), ("🫕 /brew", "brew"),
+        ("🕵️ /spy", "investigate"), ("👮 /arrest", "arrest"), ("🎲 /reroll", "reroll"),
+        ("🎁 /daily (+ weekly)", "daily")]])
     async def reset(self, interaction: discord.Interaction, what: app_commands.Choice[str], user: discord.Member = None):
         from . import kidnap, sheriff, steal, witch, work
         kinds = ["work", "rob", "steal", "kidnap", "rescue", "curse", "brew", "investigate", "arrest", "reroll"] \

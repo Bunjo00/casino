@@ -4,7 +4,7 @@
 - Kidnapped = a funny hostage role, no gambling/daily/give ("no Wi-Fi in the trunk"), and if they're in voice
   they get dragged to the hideout channel (the King picks it with /king hideout, or Gester makes 🚐 The Van)
   and dragged back every time they try to leave.
-- Anyone can /ransom them out (the treasury takes a laundering cut) or try a heroic /rescue.
+- Anyone can pay the ransom (the treasury takes a laundering cut) or try a heroic rescue: /hostages.
 - Nobody pays in time? They get dropped off at a gas station.
 
 Settings: the KIDNAP_ / RANSOM_ / RESCUE_ lines in settings.py.
@@ -73,8 +73,8 @@ def held_message(uid):
     if not h:
         return None
     return random.choice(["📦 You're tied up in a trunk. There's no Wi-Fi in here.",
-                          "🪢 Your hands are tied. Literally. Someone pay your `/ransom`.",
-                          "🙊 Mmmph mmph! (you're kidnapped, ask a friend to `/ransom` you)"])
+                          "🪢 Your hands are tied. Literally. Someone pay your ransom (`/hostages`).",
+                          "🙊 Mmmph mmph! (you're kidnapped, ask a friend to pay your ransom (`/hostages`))"])
 
 
 def is_kidnapper(member):
@@ -92,7 +92,7 @@ def ransom_note(victim_name, amount):
         return " ".join("".join(bubble.get(ch, ch) for ch in word) for word in text.upper().split())
     return (f"✂️ {letters('WE HAVE')} **{victim_name.upper()}**\n"
             f"💰 {letters('PAY')} **{coins(amount)}** {letters('OR ELSE')}\n"
-            f"-# `/ransom @{victim_name}` to pay · `/rescue @{victim_name}` to play hero · "
+            f"-# `/hostages` to pay the ransom or play hero 🦸 · "
             f"they go free in {S('KIDNAP_HOURS', 2)}h if nobody pays")
 
 
@@ -297,7 +297,7 @@ class Kidnap(commands.Cog):
         if chat and chat.id != channel.id:
             try:
                 await chat.send(f"📦 **{victim.mention} has been thrown in the van!** You'll be talking in here for a while.\n"
-                                f"💰 Ransom: {coins(amount)} · anyone can `/ransom` you · or hope for a hero (`/rescue`) "
+                                f"💰 Ransom: {coins(amount)} · anyone can pay it with `/hostages` · or hope for a hero 🦸 "
                                 f"or the 👮 Sheriff.")
             except discord.HTTPException:
                 pass
@@ -367,7 +367,7 @@ class Kidnap(commands.Cog):
                 save()
                 line = random.choice(PROOF_OF_LIFE).format(v=f"**{rec['name']}**", k=rec["kname"],
                                                            pct=min(99, int((now - rec["since"]) / 72)))
-                await self.announce(guild.id, line + f"\n-# Ransom: {coins(rec['ransom'])} · `/ransom` to pay", rec)
+                await self.announce(guild.id, line + f"\n-# Ransom: {coins(rec['ransom'])} · `/hostages` to pay", rec)
 
     @ticker.before_loop
     async def before(self):
@@ -424,8 +424,6 @@ class Kidnap(commands.Cog):
         await interaction.response.send_message(content=victim.mention, embed=embed, view=view)
         view.message = await interaction.original_response()
 
-    @app_commands.command(name="unkidnap", description="🕊️ Let a hostage go (the King, or the kidnapper who took them)")
-    @app_commands.guild_only()
     async def unkidnap(self, interaction: discord.Interaction, hostage: discord.Member):
         rec = held(hostage.id)
         if not rec:
@@ -433,13 +431,11 @@ class Kidnap(commands.Cog):
         user, guild = interaction.user, interaction.guild
         king = user.id == guild.owner_id or user.id in S("KING_IDS", [])
         if not king and user.id != rec["kidnapper"]:
-            return await oops(interaction, "🙅 Only the King or their kidnapper can do that. Everyone else: `/ransom` or `/rescue`.")
+            return await oops(interaction, "🙅 Only the King or their kidnapper can do that. Everyone else: pay the ransom or try a rescue.")
         await interaction.response.send_message("🕊️ Untying the ropes...", ephemeral=True)
         await self.release(guild, hostage.id, f"👑 **The King has freed {hostage.display_name}!** The kidnapper flees in shame. 🏃"
                            if king else f"🕊️ **{rec['kname']}** got bored and let **{hostage.display_name}** go. No ransom. 🤷")
 
-    @app_commands.command(name="ransom", description="💰 Pay someone's ransom to free them")
-    @app_commands.guild_only()
     async def ransom(self, interaction: discord.Interaction, victim: discord.Member):
         rec = held(victim.id)
         if not rec:
@@ -463,8 +459,6 @@ class Kidnap(commands.Cog):
                            f"🕊️ **{victim.display_name} is FREE!** {payer.display_name} paid the ransom for {who}.\n"
                            f"-# 🦹 {coins(amount - cut)} to the kidnapper · 🏦 {coins(cut)} laundering fee to the Royal Treasury")
 
-    @app_commands.command(name="rescue", description="🦸 Try to rescue a hostage (risky!)")
-    @app_commands.guild_only()
     async def rescue(self, interaction: discord.Interaction, victim: discord.Member):
         rec = held(victim.id)
         hero, now = interaction.user, time.time()
@@ -501,7 +495,7 @@ class Kidnap(commands.Cog):
                 f"🪤 {hero.mention} stepped on a LEGO and limped away. **-{coins(loss)}**."]),
                 allowed_mentions=discord.AllowedMentions.none())
 
-    @app_commands.command(name="hostages", description="📦 Who's kidnapped right now")
+    @app_commands.command(name="hostages", description="📦 Who's kidnapped: pay a ransom, try a rescue, or escape")
     @app_commands.guild_only()
     async def hostages(self, interaction: discord.Interaction):
         rows = [(uid, r) for uid, r in data()["held"].items() if r["guild"] == interaction.guild_id]
@@ -509,8 +503,56 @@ class Kidnap(commands.Cog):
             return await interaction.response.send_message("😇 Nobody's kidnapped. Suspiciously peaceful.")
         lines = [f"📦 <@{uid}> held by <@{r['kidnapper']}> · ransom **{coins(r['ransom'])}** · free <t:{int(r['until'])}:R>"
                  for uid, r in rows]
-        await interaction.response.send_message(embed=discord.Embed(title="📦 Hostages", description="\n".join(lines), color=RED),
+        mine = held(interaction.user.id)
+        e = discord.Embed(title="📦 Hostages", description="\n".join(lines), color=RED)
+        e.set_footer(text="Pick a hostage below: 💰 ransom · 🦸 rescue" + (" · you can try to 🏃 escape" if mine else ""))
+        await interaction.response.send_message(embed=e, view=HostagePanel(self, rows, bool(mine)),
                                                 allowed_mentions=discord.AllowedMentions.none())
+
+
+class HostagePanel(discord.ui.View):
+    def __init__(self, cog, rows, kidnapped):
+        super().__init__(timeout=600)
+        self.cog = cog
+        pick = discord.ui.Select(placeholder="📦 Pick a hostage...", options=[
+            discord.SelectOption(label=f"{r.get('name', uid)} · ransom {r['ransom']:,}"[:100], value=uid) for uid, r in rows[:25]])
+        pick.callback = self.picked
+        self.add_item(pick)
+        self.pick = pick
+        if not kidnapped:
+            self.remove_item(self.escape)
+
+    async def picked(self, interaction):
+        member = interaction.guild.get_member(int(self.pick.values[0]))
+        if not member or not held(member.id):
+            return await interaction.response.send_message("😇 They're already free.", ephemeral=True)
+        rec = held(member.id)
+        await interaction.response.send_message(f"📦 **{member.display_name}** · ransom **{coins(rec['ransom'])}**. What now?",
+                                                view=HostageActions(self.cog, member), ephemeral=True)
+
+    @discord.ui.button(label="Escape", emoji="🏃", style=discord.ButtonStyle.red, row=1)
+    async def escape(self, interaction, button):
+        cog = interaction.client.get_cog("EscapeGame")
+        if cog:
+            await cog.start(interaction)
+
+
+class HostageActions(discord.ui.View):
+    def __init__(self, cog, member):
+        super().__init__(timeout=300)
+        self.cog, self.member = cog, member
+
+    @discord.ui.button(label="Pay ransom", emoji="💰", style=discord.ButtonStyle.green)
+    async def pay(self, interaction, button):
+        await self.cog.ransom(interaction, self.member)
+
+    @discord.ui.button(label="Rescue", emoji="🦸", style=discord.ButtonStyle.blurple)
+    async def save(self, interaction, button):
+        await self.cog.rescue(interaction, self.member)
+
+    @discord.ui.button(label="Let go (King / kidnapper)", emoji="🕊️", style=discord.ButtonStyle.secondary)
+    async def let_go(self, interaction, button):
+        await self.cog.unkidnap(interaction, self.member)
 
 
 async def setup(bot):

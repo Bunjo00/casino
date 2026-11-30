@@ -1,4 +1,4 @@
-"""🏦 Loans: borrow from the bank (/loan) or from friends (/lend).
+"""🏦 Loans: borrow from the bank (/loan) or from friends (/loan lend).
 Miss the deadline and you get a funny debt role until you pay it back (or someone forgives you).
 
 Settings: the LOAN_ lines in settings.py (interest, days, limits, the debt role names).
@@ -84,7 +84,7 @@ class LendOffer(discord.ui.View):
         save()
         await interaction.response.edit_message(
             content=f"🤝 Deal! {self.lender.mention} lent {self.borrower.mention} **{coins(self.amount)}**. "
-                    f"Pay back **{coins(owed)}** within **{self.days} days** with `/repay`.", embed=None, view=None)
+                    f"Pay back **{coins(owed)}** within **{self.days} days** with `/loan pay user:@{self.lender.display_name}`.", embed=None, view=None)
 
     @discord.ui.button(label="No thanks", emoji="✋", style=discord.ButtonStyle.secondary)
     async def decline(self, interaction, button):
@@ -223,8 +223,12 @@ class Loans(commands.Cog):
                                           f"within **{days} days** with `/loan pay`.\n-# Miss it and you get a special role 🦈")
         await interaction.response.send_message(embed=embed)
 
-    @loan.command(name="pay", description="Pay back the bank (leave empty to pay as much as you can)")
-    async def pay(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1] = None):
+    @loan.command(name="pay", description="Pay back the bank, or a friend (pick them in 'user')")
+    @app_commands.describe(amount="How much (empty = as much as you can)", user="Paying back a friend? Pick them")
+    async def pay(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1] = None,
+                  user: discord.Member = None):
+        if user:
+            return await self.repay(interaction, user, amount)
         uid = str(interaction.user.id)
         l = loans()["bank"].get(uid)
         if not l:
@@ -266,10 +270,9 @@ class Loans(commands.Cog):
         await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     # ---------- friend loans ----------
-    @app_commands.command(name="lend", description="🤝 Offer to lend coins to someone (they pay you back with interest)")
+    @loan.command(name="lend", description="🤝 Offer to lend coins to someone (they pay you back with interest)")
     @app_commands.describe(user="Who you're lending to", amount="How much", interest="Extra % they pay back",
                            days="Days they have to pay you back")
-    @app_commands.guild_only()
     async def lend(self, interaction: discord.Interaction, user: discord.Member, amount: app_commands.Range[int, 1],
                    interest: app_commands.Range[int, 0, 100] = 10, days: app_commands.Range[int, 1, 30] = 3):
         if user.bot or user.id == interaction.user.id:
@@ -286,10 +289,8 @@ class Loans(commands.Cog):
         await interaction.response.send_message(content=user.mention, embed=embed, view=view)
         view.message = await interaction.original_response()
 
-    @app_commands.command(name="repay", description="💸 Pay back someone who lent you coins")
-    @app_commands.describe(user="Who you owe", amount="How much (empty = as much as you can)")
-    @app_commands.guild_only()
-    async def repay(self, interaction: discord.Interaction, user: discord.Member, amount: app_commands.Range[int, 1] = None):
+    async def repay(self, interaction, user, amount=None):
+        """/loan pay user:@friend"""
         mine = sorted([l for l in loans()["friends"] if l["borrower"] == interaction.user.id and l["lender"] == user.id],
                       key=lambda l: l["due"])
         if not mine:
@@ -316,8 +317,7 @@ class Loans(commands.Cog):
             + (f"Still owes {coins(still)}." if still else "All paid off! 🎉"))
         await self.clear_debt_role(interaction.user.id)
 
-    @app_commands.command(name="forgive", description="🕊️ Cancel what someone owes you (admins: cancel ALL their debts)")
-    @app_commands.guild_only()
+    @loan.command(name="forgive", description="🕊️ Cancel what someone owes you (admins: cancel ALL their debts)")
     async def forgive(self, interaction: discord.Interaction, user: discord.Member):
         admin = interaction.user.guild_permissions.manage_guild
         data = loans()

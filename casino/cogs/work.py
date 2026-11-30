@@ -1,4 +1,4 @@
-"""💼 Careers: /career to pick a job, /work once in a while to get paid. Level up every LEVEL_SHIFTS shifts.
+"""💼 Careers: /work (the first time you pick a job, 🔄 to change it). Get paid once in a while. Level up every LEVEL_SHIFTS shifts.
 
 Each job plays differently (pay, how often, a special). 15% of shifts something funny happens.
 The 💻 Hacker earns big but can get caught: that's a crime on their record (/wanted, the Sheriff, the Spy...).
@@ -66,6 +66,41 @@ def title(p, career):
     return CAREERS[career][4][level_of(p, career)]
 
 
+class JobPicker(discord.ui.View):
+    def __init__(self, cog, uid):
+        super().__init__(timeout=300)
+        self.cog, self.uid = cog, uid
+        pick = discord.ui.Select(placeholder="💼 Pick a job...", options=[
+            discord.SelectOption(label=v[1], emoji=v[0], value=k, description=v[5][:100]) for k, v in CAREERS.items()])
+        pick.callback = self.picked
+        self.add_item(pick)
+        self.pick = pick
+
+    async def picked(self, interaction):
+        if interaction.user.id != self.uid:
+            return await oops(interaction, "🙅 Pick your own job with `/work`.")
+        p = person(self.uid)
+        key = self.pick.values[0]
+        p["career"] = key
+        bank.dirty = True
+        e, n = CAREERS[key][:2]
+        await interaction.response.edit_message(
+            content=f"{e} You're now a **{n}** ({title(p, key)}). Now `/work`!", embed=None, view=None)
+
+
+class ChangeJob(discord.ui.View):
+    def __init__(self, cog, uid):
+        super().__init__(timeout=120)
+        self.cog, self.uid = cog, uid
+
+    @discord.ui.button(label="Change job", emoji="🔄", style=discord.ButtonStyle.secondary)
+    async def change(self, interaction, button):
+        if interaction.user.id != self.uid:
+            return await oops(interaction, "🙅 Not your job! `/work` for your own.")
+        await interaction.response.send_message(embed=self.cog.careers_embed(self.uid), view=JobPicker(self.cog, self.uid),
+                                                ephemeral=True)
+
+
 class Work(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -76,31 +111,24 @@ class Work(commands.Cog):
     async def cog_unload(self):
         self.payday.cancel()
 
-    @app_commands.command(name="career", description="💼 Pick a job (or see all of them)")
-    @app_commands.choices(job=[app_commands.Choice(name=f"{v[0]} {v[1]}", value=k) for k, v in CAREERS.items()])
-    async def career(self, interaction: discord.Interaction, job: app_commands.Choice[str] = None):
-        p = person(interaction.user.id)
-        if job is None:
-            embed = discord.Embed(title="💼 Careers", color=GOLD,
-                                  description="Pick one with `/career job:` and then `/work`. Your progress in each job is kept.")
-            for k, (e, n, pay, every, titles, special) in CAREERS.items():
-                mine = f"\n✅ **yours** · {title(p, k)} (level {level_of(p, k) + 1})" if p["career"] == k else \
-                    (f"\n-# you were: {title(p, k)}" if p["shifts"].get(k) else "")
-                embed.add_field(name=f"{e} {n}", value=f"{coins(pay[0])}-{pay[1]} · every {every} min\n{special}{mine}",
-                                inline=False)
-            return await interaction.response.send_message(embed=embed)
-        p["career"] = job.value
-        bank.dirty = True
-        e, n = CAREERS[job.value][:2]
-        await interaction.response.send_message(f"{e} {interaction.user.mention} is now a **{n}** "
-                                                f"({title(p, job.value)}). Time to `/work`!")
+    def careers_embed(self, uid):
+        p = person(uid)
+        embed = discord.Embed(title="💼 Pick a job", color=GOLD,
+                              description="Choose from the menu below. Your progress in each job is kept if you switch.")
+        for k, (e, n, pay, every, titles, special) in CAREERS.items():
+            mine = f"\n✅ **yours** · {title(p, k)} (level {level_of(p, k) + 1})" if p["career"] == k else \
+                (f"\n-# you were: {title(p, k)}" if p["shifts"].get(k) else "")
+            embed.add_field(name=f"{e} {n}", value=f"{coins(pay[0])}-{pay[1]} · every {every} min\n{special}{mine}",
+                            inline=False)
+        return embed
 
     @app_commands.command(name="work", description="💼 Work a shift and get paid")
     async def work(self, interaction: discord.Interaction):
         uid, now = interaction.user.id, time.time()
         p = person(uid)
         if not p["career"]:
-            return await oops(interaction, "💼 You don't have a job yet! Pick one with `/career`.")
+            return await interaction.response.send_message(embed=self.careers_embed(uid), view=JobPicker(self, uid),
+                                                           ephemeral=True)
         key = p["career"]
         e, n, (low, high), every, titles, _ = CAREERS[key]
         wait = int(p["last"] + every * S("WORK_COOLDOWN_SCALE", 1.0) * 60 - now)
@@ -161,7 +189,7 @@ class Work(commands.Cog):
         left = S("LEVEL_SHIFTS", 10) - p["shifts"][key] % S("LEVEL_SHIFTS", 10)
         embed.set_footer(text=(f"{left} shifts to the next promotion · " if new_level < len(titles) - 1 else "Max level · ")
                               + f"Balance: {bank.balance(uid):,} · next shift in {every} min")
-        await interaction.response.send_message(embed=embed)
+        await interaction.response.send_message(embed=embed, view=ChangeJob(self, uid))
 
     # ---------- 👑 royal payday ----------
     @tasks.loop(minutes=30)

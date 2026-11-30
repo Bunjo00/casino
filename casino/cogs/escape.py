@@ -1,4 +1,4 @@
-"""🏃 /escape: a quick mini game for hostages and prisoners.
+"""🏃 Escape: a quick mini game for hostages and prisoners (the 🏃 button under /jail and /hostages).
 
 Three ways out, one works (it's random every time). Win = you're out (prisoners: "jailbreak" goes on your record 👮).
 Lose = caught: jail +ESCAPE_FAIL_MINUTES, or the kidnapper raises the ransom by ESCAPE_FAIL_RANSOM %.
@@ -47,7 +47,7 @@ class Escape(discord.ui.View):
     async def on_timeout(self):
         if getattr(self, "message", None):
             try:
-                await self.message.edit(content="⌛ Too slow! The guard walked by. (`/escape` again later)", view=None)
+                await self.message.edit(content="⌛ Too slow! The guard walked by. (try again later)", view=None)
             except discord.HTTPException:
                 pass
 
@@ -62,9 +62,8 @@ class EscapeCog(commands.Cog, name="EscapeGame"):
     def __init__(self, bot):
         self.bot = bot
 
-    @app_commands.command(name="escape", description="🏃 Try to break out (jail or a kidnapper's van)")
-    @app_commands.guild_only()
-    async def escape(self, interaction: discord.Interaction):
+    async def start(self, interaction):
+        """The 🏃 Escape button (under /jail and /hostages)."""
         from .kidnap import held
         from .sheriff import jailed
         uid = interaction.user.id

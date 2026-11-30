@@ -1,4 +1,4 @@
-"""💰 Wallet, daily/weekly, giving, leaderboards, profile, the role shop, the games menu and admin tools."""
+"""💰 Wallet, daily/weekly, giving, leaderboards, profile, the shop, /help and admin tools."""
 import random
 
 import discord
@@ -6,31 +6,29 @@ from discord import app_commands
 from discord.ext import commands
 
 from .. import config
-from .items import ITEMS, price as item_price
+from .items import ALL as ALL_ITEMS, ITEMS, price as item_price
 from ..bank import bank
 from .kidnap import held_message
 from ..ui import GOLD, GREEN, PURPLE, coins, oops
 
-GAMES = """**🎰 Casino**
-`/blackjack` 🃏 beat the dealer · `/slots` 🎰 spin the machine · `/spin` 🎡 roulette wheel
-`/coinflip` 🪙 heads or tails · `/duel` ⚔️ 1v1 a friend · `/highlow` 🃏 higher or lower streak
-`/crash` 📈 cash out before it explodes · `/mines` 💣 gems or bombs · `/scratch` 🎟️ scratch cards
-**🪓 Guillotine**
-`/roulette` 50/50 trial, survive for coins · `/execute` (mods) · `/pardon` (mods) · `/graveyard`
-**🎲 Role Roller**
-`/reroll` random role name + color · `/ratings` best & worst names · `/cooldown` (admins)
-**🧊 Icebreakers**
-`/question` random question, would you rather or this or that · `/icebreaker setup` (admins)
-**🏦 Loans**
-`/loan take` borrow from the bank · `/loan pay` · `/loan status` · `/lend` lend to a friend · `/repay` · `/forgive`
-**👑 Kingdom**
-`/treasury` the royal vault · `/tax` & `/taxday` (Tax Collector only) · `/king` (the King only)
-`/kidnap` (Kidnapper only) · `/ransom` · `/rescue` · `/hostages`
-**🎉 Party**
-`/truthordare` · `/wouldyourather` · `/rob` 🦹 steal coins · `/steal` 🦹 steal a role (might backfire)
-**💰 Money**
-`/balance` · `/daily` · `/weekly` · `/give` · `/leaderboard` · `/profile` · `/shop` · `/buy` · `/locked` 🔒
--# Bets: type a number, `5k`, `half` or `all`"""
+
+
+
+class ShopMenu(discord.ui.View):
+    def __init__(self, cog):
+        super().__init__(timeout=300)
+        self.cog = cog
+        options = [discord.SelectOption(label=f"{v[1]} · {item_price(k):,} coins", emoji=v[0], value=f"item:{k}",
+                                        description=v[3][:100]) for k, v in ITEMS.items()]
+        options += [discord.SelectOption(label=f"{item['name']} · {item['price']:,} coins"[:100], value=f"role:{i}")
+                    for i, item in enumerate(config.SHOP[:25 - len(options)])]
+        pick = discord.ui.Select(placeholder="🛍️ Buy something...", options=options)
+        pick.callback = self.bought
+        self.add_item(pick)
+        self.pick = pick
+
+    async def bought(self, interaction):
+        await self.cog.buy(interaction, self.pick.values[0])
 
 
 def shop_role(guild, item):
@@ -38,11 +36,11 @@ def shop_role(guild, item):
 
 
 class Economy(commands.Cog):
-    @app_commands.command(name="games", description="🎮 Everything you can play")
-    async def games(self, interaction: discord.Interaction):
-        embed = discord.Embed(title="🎮 The Casino", description=GAMES, color=PURPLE)
-        embed.set_footer(text=f"Your balance: {bank.balance(interaction.user.id):,} coins")
-        await interaction.response.send_message(embed=embed)
+    @app_commands.command(name="help", description="❓ Everything Gester can do, in one menu")
+    async def help(self, interaction: discord.Interaction):
+        from .helpmenu import HelpMenu, page
+        await interaction.response.send_message(embed=page("start", interaction.user), view=HelpMenu(interaction.user),
+                                                ephemeral=True)
 
     @app_commands.command(name="balance", description="💰 Check your coins")
     @app_commands.describe(user="Check someone else's wallet")
@@ -54,43 +52,63 @@ class Economy(commands.Cog):
             embed.set_footer(text=f"#{rank} richest")
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="daily", description="🎁 Free coins every day (bigger with a streak)")
+    @app_commands.command(name="daily", description="🎁 Free coins (daily + the weekly crate when it's ready)")
     async def daily(self, interaction: discord.Interaction):
-        if held_message(interaction.user.id):
-            return await oops(interaction, held_message(interaction.user.id))
-        left, amount, streak = bank.claim(interaction.user.id, "daily")
-        if left:
+        uid = interaction.user.id
+        if held_message(uid):
+            return await oops(interaction, held_message(uid))
+        left, amount, streak = bank.claim(uid, "daily")
+        wleft, wamount, _ = bank.claim(uid, "weekly")
+        if left and wleft:
             h, m = divmod(left // 60, 60)
-            return await oops(interaction, f"⏰ Come back in **{h}h {m}m**. Your streak: 🔥 {streak}")
-        bonus = f"\n🔥 **{streak}-day streak!**" + (" (max bonus)" if streak >= 7 else " Come back tomorrow for more.") if streak > 1 else \
-            "\n🔥 Claim every day to build a streak bonus!"
-        await interaction.response.send_message(
-            f"🎁 You claimed {coins(amount)}! Balance: {coins(bank.balance(interaction.user.id))}{bonus}")
-
-    @app_commands.command(name="weekly", description="📦 A big pile of free coins every week")
-    async def weekly(self, interaction: discord.Interaction):
-        if held_message(interaction.user.id):
-            return await oops(interaction, held_message(interaction.user.id))
-        left, amount, _ = bank.claim(interaction.user.id, "weekly")
-        if left:
-            d, rest = divmod(left, 86400)
-            return await oops(interaction, f"⏰ Next weekly in **{d}d {rest // 3600}h**.")
-        await interaction.response.send_message(f"📦 Weekly crate opened: {coins(amount)}! Balance: {coins(bank.balance(interaction.user.id))}")
-
-    @app_commands.command(name="give", description="🤝 Give coins to someone")
-    async def give(self, interaction: discord.Interaction, user: discord.Member, amount: app_commands.Range[int, 1]):
-        from .botplayer import allowed as bot_player
-        if (user.bot and not bot_player(user)) or user.id == interaction.user.id:
-            return await oops(interaction, "🤨 You can't give coins to that user.")
-        if held_message(interaction.user.id):
-            return await oops(interaction, held_message(interaction.user.id))
-        if not bank.take(interaction.user.id, amount):
-            return await oops(interaction, "💸 You don't have that many coins.")
-        bank.add(user.id, amount)
+            d, rest = divmod(wleft, 86400)
+            return await oops(interaction, f"⏰ Daily in **{h}h {m}m** (streak 🔥 {streak}) · 📦 weekly crate in **{d}d {rest // 3600}h**")
+        lines = []
+        if not left:
+            lines.append(f"🎁 Daily: **{coins(amount)}**" + (f" · 🔥 {streak}-day streak!" if streak > 1 else ""))
+        else:
+            h, m = divmod(left // 60, 60)
+            lines.append(f"⏰ Daily already claimed (back in {h}h {m}m)")
+        if not wleft:
+            lines.append(f"📦 Weekly crate: **{coins(wamount)}**!")
         from . import badges
-        badges.count(interaction.user.id, "given", amount)
-        badges.check_balance(user.id)
-        await interaction.response.send_message(f"🤝 {interaction.user.mention} gave {coins(amount)} to {user.mention}!")
+        badges.check_balance(uid)
+        await interaction.response.send_message("\n".join(lines) + f"\n-# Balance: {coins(bank.balance(uid))}")
+
+    @app_commands.command(name="give", description="🤝 Give coins or an item to someone")
+    @app_commands.describe(user="Who gets it", coins_="How many coins", item="Or an item from your bag")
+    @app_commands.rename(coins_="coins")
+    @app_commands.choices(item=[app_commands.Choice(name=f"{v[0]} {v[1]}", value=k) for k, v in ALL_ITEMS.items()])
+    async def give(self, interaction: discord.Interaction, user: discord.Member,
+                   coins_: app_commands.Range[int, 1] = None, item: app_commands.Choice[str] = None):
+        from .botplayer import allowed as bot_player
+        uid = interaction.user.id
+        if (user.bot and not bot_player(user)) or user.id == uid:
+            return await oops(interaction, "🤨 You can't give that to them.")
+        if held_message(uid):
+            return await oops(interaction, held_message(uid))
+        if not coins_ and not item:
+            return await oops(interaction, "🤨 Give what? Fill in `coins` or `item`.")
+        lines = []
+        if item:
+            from .items import give_item, label, take_item
+            if not take_item(uid, item.value):
+                return await oops(interaction, f"🎒 You don't have a {label(item.value)}.")
+            give_item(user.id, item.value)
+            lines.append(f"a **{label(item.value)}**")
+        if coins_:
+            if not bank.take(uid, coins_):
+                if item:  # (give the item back)
+                    from .items import give_item, take_item
+                    take_item(user.id, item.value)
+                    give_item(uid, item.value)
+                return await oops(interaction, "💸 You don't have that many coins.")
+            bank.add(user.id, coins_)
+            from . import badges
+            badges.count(uid, "given", coins_)
+            badges.check_balance(user.id)
+            lines.append(coins(coins_))
+        await interaction.response.send_message(f"🤝 {interaction.user.mention} gave {' and '.join(lines)} to {user.mention}!")
 
     @app_commands.command(name="leaderboard", description="🏆 The top players")
     @app_commands.describe(by="What to rank by")
@@ -102,7 +120,7 @@ class Economy(commands.Cog):
         key = by.value if by else "balance"
         rows = [r for r in bank.top(key) if r[1].get(key, 0) > 0]
         if not rows:
-            return await interaction.response.send_message("Nobody's on the board yet! `/games` to start.")
+            return await interaction.response.send_message("Nobody's on the board yet! `/help` to start.")
         medals = ["🥇", "🥈", "🥉"]
         show = (lambda v: coins(v)) if key != "wins" else (lambda v: f"{v:,} wins")
         lines = [f"{medals[i] if i < 3 else f'`#{i + 1}`'} <@{uid}>: {show(u[key])}" for i, (uid, u) in enumerate(rows)]
@@ -136,30 +154,27 @@ class Economy(commands.Cog):
         embed.add_field(name="🎖️ Roles", value="\n".join(roles) or "none yet, `/shop`", inline=False)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="shop", description="🛒 Items and special roles you can buy")
+    @app_commands.command(name="shop", description="🛒 Items and special roles (buy from the menu)")
     async def shop(self, interaction: discord.Interaction):
         from .items import ITEMS, label, price
         owned = {r.name for r in getattr(interaction.user, "roles", [])}
         embed = discord.Embed(title="🛒 The Shop", color=PURPLE,
-                              description=f"Your balance: {coins(bank.balance(interaction.user.id))} · buy with `/buy`")
+                              description=f"Your balance: {coins(bank.balance(interaction.user.id))} · pick something below 👇")
         embed.add_field(name="🎒 Items", inline=False, value="\n".join(
             f"{label(k)} · **{coins(price(k))}**\n-# {ITEMS[k][3]}" for k in ITEMS))
         if config.SHOP:
             embed.add_field(name="🎖️ Roles", inline=False, value="\n".join(
                 f"{item['name']} · " + ("✅ owned" if item["name"] in owned else f"**{coins(item['price'])}**")
                 for item in config.SHOP))
-        await interaction.response.send_message(embed=embed)
+        await interaction.response.send_message(embed=embed, view=ShopMenu(self))
 
-    @app_commands.command(name="buy", description="🛍️ Buy an item or a special role")
-    @app_commands.describe(thing="What you want")
-    @app_commands.choices(thing=[app_commands.Choice(name=f"{v[0]} {v[1]} · {item_price(k):,} coins", value=f"item:{k}")
-                                 for k, v in ITEMS.items()] +
-                          [app_commands.Choice(name=f"{item['name']} · {item['price']:,} coins", value=f"role:{i}")
-                           for i, item in enumerate(config.SHOP[:19])])
-    async def buy(self, interaction: discord.Interaction, thing: app_commands.Choice[str]):
+    async def buy(self, interaction, value):
+        """value = "item:shield" or "role:3" (from the /shop dropdown)."""
         if interaction.guild is None:
             return await oops(interaction, "Use this in a server!")
-        kind, _, key = thing.value.partition(":")
+        if held_message(interaction.user.id):
+            return await oops(interaction, held_message(interaction.user.id))
+        kind, _, key = value.partition(":")
         if kind == "item":
             from .items import buy_item
             return await buy_item(interaction, key)

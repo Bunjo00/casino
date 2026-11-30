@@ -4,8 +4,8 @@
                  🐸 Frog (nickname becomes "🐸 name") · 💀 Hex (next win pays half) · 🧈 Butterfingers (next /work pays 0)
                  Shields block curses. Witchcraft is a crime: it goes on the witch's record (👮 witch hunt!).
 /brew            a random potion every BREW_HOURS: 🧪 Luck potion · 👻 Invisibility potion · 💚 Antidote
-                 Sell or give them away with /giveitem.
-/uncurse @person lift a curse (charge them for it with /give... or don't 😏)
+                 Sell or give them away with /give.
+✨ Lift curse   a button on every curse message (Witch only; charge them with /give... or don't 😏)
 """
 import random
 import time
@@ -56,6 +56,26 @@ def hex_hook(uid, bet, payout):
     """💀 Hex: the next win pays half."""
     if payout > bet and use_curse(uid, "hex"):
         bank.take(uid, (payout - bet) // 2)
+
+
+class LiftCurse(discord.ui.View):
+    """✨ under a curse message: only a Witch can press it (sell it, or be nice)."""
+
+    def __init__(self, cog, victim):
+        super().__init__(timeout=S("CURSE_MINUTES", 30) * 60)
+        self.cog, self.victim = cog, victim
+
+    @discord.ui.button(label="Lift curse", emoji="✨", style=discord.ButtonStyle.secondary)
+    async def lift_it(self, interaction, button):
+        if not is_witch(interaction.user):
+            return await interaction.response.send_message("🙅 Only the Witch can lift curses. Or a 💚 Antidote.",
+                                                           ephemeral=True)
+        if not curse_of(self.victim.id):
+            return await interaction.response.edit_message(view=None)
+        await self.cog.lift(interaction.guild, self.victim.id)
+        await interaction.response.edit_message(view=None)
+        await interaction.followup.send(f"✨ {interaction.user.mention} waves her wand... {self.victim.mention}'s curse is lifted!",
+                                        allowed_mentions=discord.AllowedMentions(users=[self.victim]))
 
 
 class Witch(commands.Cog):
@@ -139,19 +159,8 @@ class Witch(commands.Cog):
                 "hex": f"{victim.mention} has been **💀 HEXED**! Their next win pays half.",
                 "butter": f"{victim.mention} has **🧈 BUTTERFINGERS**! Their next paycheck slips right out of their hands."}[kind]
         await interaction.response.send_message(
-            f"{intro}\n{what}\n-# Lasts {minutes} min · 💚 an Antidote or `/uncurse` breaks it{extra}",
-            allowed_mentions=discord.AllowedMentions(users=[victim]))
-
-    @app_commands.command(name="uncurse", description="🧙‍♀️ (Witch) Lift someone's curse")
-    @app_commands.guild_only()
-    async def uncurse(self, interaction: discord.Interaction, victim: discord.Member):
-        if not is_witch(interaction.user):
-            return await oops(interaction, "🙅 Only the Witch can lift curses. Or an 💚 Antidote.")
-        if not curse_of(victim.id):
-            return await oops(interaction, f"✨ {victim.display_name} isn't cursed.")
-        await self.lift(interaction.guild, victim.id)
-        await interaction.response.send_message(f"✨ {interaction.user.mention} waves her wand... {victim.mention}'s curse is lifted!",
-                                                allowed_mentions=discord.AllowedMentions(users=[victim]))
+            f"{intro}\n{what}\n-# Lasts {minutes} min · 💚 an Antidote or the Witch can break it{extra}",
+            allowed_mentions=discord.AllowedMentions(users=[victim]), view=LiftCurse(self, victim))
 
     @app_commands.command(name="brew", description="🧙‍♀️ (Witch) Brew a random potion")
     async def brew(self, interaction: discord.Interaction):
@@ -168,7 +177,7 @@ class Witch(commands.Cog):
         give_item(witch.id, key)
         await interaction.response.send_message(
             f"🫕 *bubble bubble...* {witch.mention} brewed a **{label(key)}**!\n-# {POTIONS[key][3]} · "
-            f"sell it or hand it out with `/giveitem`")
+            f"sell it or hand it out with `/give`")
 
 
 async def setup(bot):

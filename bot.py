@@ -45,10 +45,10 @@ class Casino(commands.Bot):
 
 
 LOOKING = {"balance", "profile", "leaderboard", "wanted", "jail", "jobs", "treasury", "help", "hostages", "locked",
-           "games", "shop"}  # (looking at things is fine, doing things isn't)
-LOOKING |= {"badges", "inventory", "career"}
-JAIL_ALLOWED = LOOKING | {"lines", "bail", "use", "escape"}
-HOSTAGE_ALLOWED = LOOKING | {"ransom", "unkidnap", "escape"}
+           "shop"}  # (looking at things is fine, doing things isn't)
+LOOKING |= {"badges", "inventory"}
+JAIL_ALLOWED = LOOKING  # (the /jail panel has the ways out: lines, escape, bail)
+HOSTAGE_ALLOWED = LOOKING  # (the /hostages panel has the ways out)
 
 
 async def only_way_out(interaction):
@@ -68,7 +68,7 @@ async def only_way_out(interaction):
     if jailed(uid) and name not in JAIL_ALLOWED:
         raise CasinoError(jail_message(uid))
     if held(uid) and name not in HOSTAGE_ALLOWED:
-        raise CasinoError("📦 Mmmph! You're tied up in a trunk. All you can do is beg for a `/ransom`.")
+        raise CasinoError("📦 Mmmph! You're tied up in a trunk. All you can do is beg for a ransom (`/hostages`) or try to 🏃 escape.")
     return True
 
 

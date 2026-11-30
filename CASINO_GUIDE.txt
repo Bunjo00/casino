@@ -1,172 +1,52 @@
-THE CASINO - COMMANDS
-=====================
-Bets: type a number, 5k, half or all.  /games shows everything in Discord.
+🎰 GESTER: THE GUIDE           (in Discord: /help shows all of this with buttons)
+Bets: a number, 5k, half or all
 
----------- CASINO GAMES ----------
-/blackjack <bet>              beat the dealer (Hit / Stand / Double). Blackjack pays 3:2
-/slots <bet>                  slot machine. Triple 7️⃣ pays x300
-/spin <bet> <on> [number]     roulette wheel: red, black, odd, even, 1-18, 19-36 (x2), green 0 or a number (x36)
-/coinflip <bet> <side>        heads or tails, pays x1.95
-/duel <@person> <bet>         you both bet, a coinflip decides, winner takes it all
-/highlow <bet>                higher or lower card streak, cash out anytime
-/crash <bet>                  the rocket climbs, cash out before it explodes
-/mines <bet> [mines]          find gems, avoid bombs (1-15 mines, more = bigger wins)
-/scratch                      buy a scratch card (100 coins) and click the squares
-Every game has a "Play again" button.
+🎰 GAMES                /blackjack · /slots · /spin · /coinflip · /highlow · /crash · /mines · /scratch · /duel · /roulette
+                        🌟 Lucky Hour: once a day at a random time, every win pays +25% for an hour
 
----------- GUILLOTINE (your original, unchanged rules) ----------
-/roulette                     put yourself on trial: 50/50. Lose = banned (with a one-use invite DM'd to you)
-                              Survive = +500 coins. The crowd can bet 100 on "lives" or "dies" (pays double)
-/execute <@person>            mods only: drag someone to the guillotine
-/pardon <user>                mods only: unban
-/graveyard                    most deaths
-(The server owner and anyone with a role above the bot can't be executed.)
+💰 MONEY                /balance · /daily (+ the weekly crate) · /give (coins and/or an item) · /leaderboard · /profile
+🏦 LOANS                /loan take · /loan pay (add user: to pay back a friend) · /loan status · /loan lend · /loan forgive
 
----------- ROLE ROLLER ----------
-/reroll                       get a personal role with a random funny name and color (once a day)
-                              On cooldown? Pay 500 coins to reroll right away
-/ratings                      most liked / disliked names (rate them with 👍 👎 after each reroll)
+💼 WORK                 /work  (the first time: pick a job · 🔄 Change job button)
+                        ⛏️ Miner · 🍳 Chef · 🎮 Streamer · 🚚 Courier (every 30 min) · 💻 Hacker (risky)
+                        Every 10 shifts = promotion (+10% pay)
 
----------- ICEBREAKERS & QUESTION OF THE HOUR ----------
-/question [kind]              post a random question, would you rather, or this or that (anyone)
-/icebreaker setup [#channel] [#welcome channel]   admins: turn it on
-/icebreaker every <minutes>   how often (default 60)
-/icebreaker quiet <from> <to> no questions at night (your time), e.g. 2 10
-/icebreaker now               post one right now (test)
-/icebreaker welcome_test      see a new-member welcome
-/icebreaker status | off
-- New members get welcomed with a question; answering gives +100 coins
-- First answer/vote on any question: +25 coins
-- Nobody answers in 30 min = it roasts the chat. Ignored 3 times = it naps until someone talks
-Edit in prompts\: questions.txt, icebreakers.txt, this_or_that.txt, would_you_rather.txt,
-                  welcomes.txt ({user}), crickets.txt ({member}, {answer}), naps.txt, my_answers.txt
-Settings: the ICE_ lines in settings.py
+🛒 SHOP                 /shop  (buy items and roles from the menu)
+                        🛡️ Shield 500 (1h safe from rob/steal/kidnap/curses) · 🔓 Lockpick 300 · 🃏 Jail card 800
+                        🧨 Smoke bomb 400 · 🕶️ Disguise 600 · 🍀 Lucky charm 200
+                        /inventory  (use items with the buttons)
+🏅 BADGES               /badges  (unlock automatically, pay a reward; crime badges are secret)
 
----------- ROLE HEISTS ----------
-/steal <@person> [role]       try to steal one of their roles (35% chance, costs 300 coins)
-                              Caught = 200 fine paid to them. 3 hour cooldown. Victims are safe for 1 hour after
-Only harmless roles: never admin/mod roles, bot roles, boost roles, reroll roles or debt roles.
-Block more in settings.py: STEAL_NEVER = ["Member", ...]
+🦹 CRIME                /rob · /steal  (anonymous if it works!)
+                        /kidnap (Kidnapper) · /hostages → 💰 pay a ransom · 🦸 rescue · 🏃 escape · 🕊️ let go (King/kidnapper)
+👮 LAW                  /wanted  recent crimes · /arrest (Sheriff)
+🔒 JAIL                 /jail → ✍️ write lines (3 min off each) · 🏃 escape · 🔓 pay bail (also for a friend)
+                        In jail / kidnapped: you can only look around (balance, profile, help...) until you're out
 
----------- THE KINGDOM ----------
-/jobs                         every royal job and who has it
-/treasury                     see the Royal Treasury (taxes go in, bank loans come out)
-🧾 TAX COLLECTOR ONLY:
-/tax <@person>                demand 5% of their coins (max 1,000). They Pay up, or RUN (50% escape / pay double)
-/taxday                       tax everyone 2% at once (once a week). The collector keeps 10% of all taxes
-(Can't tax: the King, people under 500 coins, tax-exempt people, other collectors. Once a day per person.)
-👑 THE KING ONLY (server owner):
-/king assign <job> <@person>  give a royal job: 🧾 Tax Collector or 🦹 Kidnapper (the old one loses it)
-/king fire [job] [@person]    take a job away
-/king treasury add|take|set <amount>
-/king refund <@person>        give back their last tax
-/king immune <@person>        make them tax-free (again = remove)
-/casino giveall ... from_treasury:True   pay a handout from the treasury instead of printing coins
+🎭 ROYAL JOBS           /jobs  who has what · /treasury
+                        🧾 Tax Collector: /tax · /taxday
+                        👮 Sheriff: /arrest · 80% rescues
+                        🕵️ Spy (secret): /spy @victim → then 📨 tip the Sheriff
+                        🧙‍♀️ Witch: /curse (🐸 frog · 💀 hex · 🧈 butterfingers) · /brew potions · ✨ lift-curse button
+                        🦹 Kidnapper: /kidnap
+                        👑 Royal payday every week from the treasury
 
----------- THE KIDNAPPER ----------
-🦹 KIDNAPPER ONLY:
-/kidnap <@person>             costs 200. The victim has 20s: 🏃 RUN (40% escape) · 🥊 Fight back (25% win, you pay them 300) · or freeze
-                              Kidnapped = funny hostage role, no gambling/daily/give, dragged into the hideout voice channel
-                              (and dragged back if they leave). Ransom = 10% of their coins (200-3,000). One hostage at a time, 6h cooldown
-EVERYONE:
-/ransom <@person>             pay their ransom to free them (kidnapper gets 80%, the Royal Treasury 20%)
-/rescue <@person>             25% chance: free them + the kidnapper pays you 500. Fail: drop 100. Once an hour
-/hostages                     who's kidnapped right now
-/unkidnap <@person>           (King, or the kidnapper who took them) let a hostage go, no ransom
-Nobody pays in 2 hours = released at a gas station. Proof-of-life updates every 30 min.
-Can't be kidnapped: the King, the Tax Collector, people under 500 coins, people released in the last 12h.
-👑 THE KING:
-/king free <@person>          release a hostage now
-/king hideout [#voice]        the voice channel hostages get dragged into (empty = 🚐 The Van, made automatically)
-Gester needs: Move Members (+ Manage Channels for 🚐 The Van)
+🎉 FUN                  /question · /truthordare · /wouldyourather · /reroll · /ratings · /graveyard
+🔨 MODS                 /execute · /pardon
 
+👑 KING
+/king assign / fire       hand out or take away royal jobs
+/king council             add / remove / list the 🏛️ Royal Council
+/king here                go INTO a channel and pick what it's for:
+                          🎰 Casino games · 🛒 Shop · 🏅 Achievements · 💼 Career center · 👑 Royal court · 🔒 Jail chat
+                          🚐 Kidnap hideout · ⛏️ Icebreakers · 🏛️ Council · 🛠️ Bot logs      (remove:True to undo)
+/king jail voice: chat:   the jail voice channel (+ jail chat)  ·  /king hideout   the kidnap voice channel
+/king toggle              switch things off (taxes, kidnapping, sheriff, spy, witch, robbing, careers, council...)
+/king reset               reset cooldowns (one kind or everything, one person or everyone)
+/king free · /king safe · /king inactive (rescan:True) · /king refund · /king immune · /king treasury · /locked
 
-👮 THE SHERIFF  (/king assign sheriff @person)
-/wanted                       known suspects + unsolved crimes (robberies and role thefts are anonymous!)
-/arrest <@person>             (Sheriff) 30 min in jail + a 10% fine (Sheriff keeps 25%, the rest to the treasury)
-                              Works on a hunch too. Arresting the kidnapper frees their hostage.
-                              Arresting someone innocent: the Sheriff pays them 200
-The Sheriff's /rescue works 80% of the time.
+🏛️ COUNCIL                new member → anonymous ✅ Keep / ❌ Remove vote in the council channel (24h, tie = King)
+🧹 INACTIVE               no chat or voice for 14 days = removed (warning DM at 10). Safe: King, admins, council, jobs
 
-🔒 COUNTY JAIL
-In jail: no games, rob, steal, kidnap, daily, give. In voice = dragged into 🔒 County Jail (and back if you leave)
-Ways out:  wait 30 min  ·  /lines (type "I will not rob people again #1234": every line = 3 min off)  ·  /bail
-/bail [@person]               pay 2x the fine (to the treasury). Pay for a friend too
-/jail                         who's locked up
-/king reset what: [user:]      (King) reset cooldowns: one kind or ⚡ everything, one person or everyone
-/king toggle [feature] [on/off]  (King) switch off taxes, kidnapping, sheriff, spy, robbing, stealing, jail chat
-                              or ⚡ everything. Off = frees all hostages/prisoners. Empty = see what's on
-/king jail voice: chat:       (King) the jail voice channel (default 🔒 County Jail, made automatically) and the
-                              jail text chat (prisoners can only talk there). Empty = reset
-
-🕵️ THE SPY  (/king assign spy @person, a SECRET job: only the King and the spy know)
-/investigate <@victim>        (Spy) find out who robbed them (70%). Only you see the answer
-/tip <@thief>                 (Spy) anonymous tip: they show up on /wanted. You get 10% of the fine when they're arrested
-Or sell the secret to the victim, or blackmail the thief (/give). 🤫
-
-
-📍 WHERE THINGS GO  (King: go INTO a channel and type this)
-/king here area:🛒 Shop             /shop /buy /inventory /use /giveitem only work there
-/king here area:🏅 Achievements     /badges only works there + badge unlocks are posted there
-/king here area:💼 Career center     /career /work only work there
-/king here area:👑 Royal court       /jobs /treasury only work there + royal payday is posted there
-/king here area:🔒 Jail chat         /lines /bail /jail only work there + prisoners can only talk there
-/king here area:🎰 Casino games      games only work there
-/king here area:⛏️ Icebreakers       /question only works there
-/king here                           see everything ·  add remove:True to undo one
-
-
-💼 CAREERS
-/career                       see the jobs · /career job: to pick one (your progress in each job is kept)
-/work                         work a shift and get paid. Every 10 shifts = promotion (+10% pay)
-  ⛏️ Miner     steady, 5% chance of a 💎 gem ×5          every 60 min
-  🍳 Chef      medium + 30% chance of tips               every 60 min
-  🎮 Streamer  tiny... or a HUGE donation                every 60 min
-  🚚 Courier   lower pay but every 30 min
-  💻 Hacker    big pay, 20% chance to get traced (no pay + a crime on your record 👮)
-15% of shifts: something funny happens (double pay, no pay, a raccoon...)
-👑 Royal payday: every week the treasury pays 👮 Sheriff 400 · 🧾 Tax Collector 300 · 🕵️ Spy 300
-
-
-🛒 SHOP  (/shop to see, /buy to buy)
-🛡️ Shield 500          1 hour safe from rob, steal and kidnap
-🔓 Lockpick 300        much better chance on your next /steal (used automatically)
-🃏 Jail card 800       /use it in jail to walk out
-🧨 Smoke bomb 400      escape the next kidnapping (used automatically)
-🕶️ Disguise 600        the Spy's next investigation of you fails (used automatically)
-🍀 Lucky charm 200     /use it: +10% on your next win
-/inventory · /use
-
-
-🏅 ACHIEVEMENTS
-22 badges that unlock by themselves and pay a reward (posted in the shop channel). /badges [@person] · on /profile too
-
-
-🧙‍♀️ THE WITCH  (/king assign witch @person)
-/curse <@person>              (Witch) a random 30-min curse, once an hour:
-                                🐸 Frog (nickname becomes "🐸 name") · 💀 Hex (next win pays half) · 🧈 Butterfingers (next /work pays 0)
-                              Shields block it. Can't curse the King. Witchcraft is a crime (👮 witch hunt!)
-/brew                         (Witch) a random potion every 2h: 🧪 Luck potion (+25% next win) · 👻 Invisibility (Spy fails) · 💚 Antidote
-/uncurse <@person>            (Witch) lift a curse (charge them with /give... or don't)
-/giveitem <@person> <item>    anyone: give or sell an item/potion
-Gester needs Manage Nicknames for the frog curse.
-
-
-🏛️ ROYAL COUNCIL
-/king council add|remove|list @person     the council (role 🏛️ Royal Council). You (King) + admins always count
-/king here area:🏛️ Council                (in your private council channel) votes + inactivity news go there
-New member joins → anonymous ✅ Keep / ❌ Remove vote. Closes when everyone voted or after 24h.
-Majority wins · tie = the King's vote (no King vote = keep) · Remove = polite DM + kick
-
-🧹 2-WEEK INACTIVITY RULE  (no chat or voice for 14 days = removed; they can come back with a new invite)
-First start: Gester reads the last 2 weeks of chat → ONE list in the council channel → King clicks 🧹 Remove / Not now
-After that automatic: warning DM at 10 days, removed at 14 (always 2+ days after the warning)
-Safe: King, admins, council, royal jobs, bots, INACTIVE_SAFE_ROLES, and /king safe @person
-/king inactive                            who's been quiet the longest
-Gester needs: Kick Members, Read Message History, Server Members Intent (Developer Portal)
-
-
-🏃 /escape  (in jail or kidnapped)
-Pick 1 of 3 ways out, one works. Win = free (jailbreak = a crime 👮) · Lose = +5 min jail / ransom +10%. Every 15 min.
-
-🌟 LUCKY HOUR: once a day at a random time (afternoon/evening), every casino win pays +25% for an hour. Announced in the casino.
+⚙️ ADMIN                  /casino channel · coins · setcoins · giveall  ·  /icebreaker setup · every · quiet · now · status · off
+                          Every number (prices, chances, times) is in settings.py

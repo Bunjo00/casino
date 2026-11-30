@@ -10,7 +10,7 @@ CASINO_CHANNELS = []      # channel IDs where games work, e.g. [1234567890123456
 STARTING_BALANCE = 1000   # coins a new player starts with
 DAILY_AMOUNT = 200        # /daily
 DAILY_STREAK_BONUS = 50   # extra per day of streak (up to 7 days in a row)
-WEEKLY_AMOUNT = 1000      # /weekly
+WEEKLY_AMOUNT = 1000      # the weekly crate (comes with /daily)
 MIN_BET = 10
 MAX_BET = None            # None = no limit
 GAME_TIMEOUT = 60         # seconds before an untouched game ends by itself
@@ -90,7 +90,7 @@ RANSOM_RATE = 10              # ransom = this % of the victim's coins...
 RANSOM_MIN = 200              # ...at least this...
 RANSOM_MAX = 3000             # ...and at most this
 RANSOM_TREASURY_CUT = 20      # % of every ransom the Royal Treasury takes ("laundering fee")
-RESCUE_CHANCE = 0.25          # /rescue success chance
+RESCUE_CHANCE = 0.25          # rescue success chance (/hostages)
 RESCUE_BOUNTY = 500           # the kidnapper pays the hero this
 RESCUE_FAIL_COST = 100        # a failed hero drops this (the kidnapper picks it up)
 RESCUE_COOLDOWN_MINUTES = 60
@@ -106,14 +106,14 @@ FALSE_ARREST_PAY = 200        # arresting someone with a clean record: the Sheri
 ARREST_COOLDOWN_MINUTES = 10
 CRIME_MEMORY_HOURS = 24       # how long a crime stays on someone's record (/wanted)
 BAIL_MIN = 200                # bail = 2x the fine, at least this
-SHERIFF_RESCUE_CHANCE = 0.8   # the Sheriff's /rescue success chance (everyone else: RESCUE_CHANCE)
-LINE_MINUTES = 3              # /lines in jail: every correct line takes this many minutes off
+SHERIFF_RESCUE_CHANCE = 0.8   # the Sheriff's rescue success chance (everyone else: RESCUE_CHANCE)
+LINE_MINUTES = 3              # /jail → write lines: every correct line takes this many minutes off
 JAIL_CHAT_ONLY = True         # prisoners can only talk in the jail chat (/king jail chat:#channel). False = anywhere
 
 # ---------- 🕵️ Spy + secret crimes (/king assign spy) ----------
 SECRET_CRIMES = True          # robberies and role thefts are anonymous ("someone robbed you!")
 SPY_ROLE = "🕵️ Spy"           # tip: rename it to something innocent like "🌿 Gardener" to keep the spy hidden
-SPY_CHANCE = 0.7              # /investigate success chance
+SPY_CHANCE = 0.7              # /spy success chance
 SPY_COOLDOWN_MINUTES = 10
 SPY_CUT = 10                  # % of the fine the Spy gets when their tip leads to an arrest
 PROOF_OF_LIFE_MINUTES = 30    # funny hostage updates this often
@@ -137,7 +137,7 @@ BOT_MAX_GIFT = 500          # the most a bot can give someone at once
 BOT_MAX_LOAN = 1000         # the biggest bank loan a bot can take
 BOT_KEEP = 300              # a bot with a bank loan pays it back with anything above this
 
-# ---------- 💼 careers (/career, /work) ----------
+# ---------- 💼 careers (/work) ----------
 LEVEL_SHIFTS = 10             # shifts per promotion (+10% pay each level)
 WORK_COOLDOWN_SCALE = 1.0     # 0.5 = everyone can work twice as often
 WORK_EVENT_CHANCE = 0.15      # chance of a funny event (double pay, no pay...)
@@ -171,7 +171,7 @@ INACTIVE_SCAN_LIMIT = 3000    # first start: messages read per channel (last 2 w
 # ---------- 🎲 reroll ----------
 REROLL_COOLDOWN_HOURS = 24   # wait between /reroll (reset it anytime with /king reset what:🎲 /reroll)
 
-# ---------- 🏃 /escape (jail or kidnapped) ----------
+# ---------- 🏃 escape (button under /jail and /hostages) ----------
 ESCAPE_COOLDOWN_MINUTES = 15  # one try every this many minutes
 ESCAPE_FAIL_MINUTES = 5       # caught escaping jail: this much extra jail time
 ESCAPE_FAIL_RANSOM = 10       # caught escaping the van: the ransom goes up this %

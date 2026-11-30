@@ -8,12 +8,12 @@ With SECRET_CRIMES on, robberies and role thefts are anonymous ("someone pickpoc
 👮 Sheriff (/king assign sheriff)
   /arrest @person   jail + fine for anyone with a crime on their record (guilty or not, it's checked).
                     Clean record = the Sheriff pays an apology. Arresting the kidnapper frees their hostage.
-  /rescue           works SHERIFF_RESCUE_CHANCE of the time for the Sheriff
+  rescues           work SHERIFF_RESCUE_CHANCE of the time for the Sheriff (/hostages)
 🔒 County Jail
   In jail: no games, rob, steal, kidnap, daily, give. In voice = dragged into the 🔒 County Jail channel
-  (and back again if they leave). Three ways out: wait, /lines (every correct line = LINE_MINUTES off), /bail.
+  (and back again if they leave). Ways out (/jail): wait, write lines (each = LINE_MINUTES off), escape, bail.
 🕵️ Spy (/king assign spy, a secret job)
-  /investigate @victim   finds out (privately) who did the latest crime against them. SPY_CHANCE to succeed.
+  /spy @victim           finds out (privately) who did the latest crime against them. SPY_CHANCE to succeed.
   /tip @suspect          an anonymous tip: their crimes show up on /wanted. Spy gets SPY_CUT% of the fine.
   Or sell what you know to the victim, or blackmail the thief (/give). Spy stuff is up to you. 🤫
 
@@ -104,9 +104,9 @@ def jail_message(uid):
     if not j:
         return None
     left = int(j["until"] - time.time()) // 60 + 1
-    return random.choice([f"🔒 You're in jail for **{left} more min**. No gambling behind bars. (`/lines` or `/bail` to get out)",
-                          f"👮 Nice try. You're locked up for **{left} min**. Eat your prison soup. (`/lines` · `/bail`)",
-                          f"🧱 The walls are thick and the Wi-Fi is worse. **{left} min** left. (`/lines` · `/bail`)"])
+    return random.choice([f"🔒 You're in jail for **{left} more min**. No gambling behind bars. (`/jail` to write lines, escape or pay bail)",
+                          f"👮 Nice try. You're locked up for **{left} min**. Eat your prison soup. (`/jail`)",
+                          f"🧱 The walls are thick and the Wi-Fi is worse. **{left} min** left. (`/jail`)"])
 
 
 _lines = {}  # user id -> the line they have to write right now
@@ -165,6 +165,58 @@ class MoreLines(discord.ui.View):
         if not jailed(self.uid):
             return await interaction.response.send_message("🔓 You're already out!", ephemeral=True)
         await interaction.response.send_modal(LineBox(self.cog, self.uid))
+
+
+class JailPanel(discord.ui.View):
+    def __init__(self, cog, who, mine):
+        super().__init__(timeout=600)
+        self.cog, self.who = cog, who
+        if not mine:  # (a visitor can only pay the bail)
+            self.remove_item(self.write)
+            self.remove_item(self.escape)
+
+    @discord.ui.button(label="Write a line", emoji="✍️", style=discord.ButtonStyle.blurple)
+    async def write(self, interaction, button):
+        if interaction.user.id != self.who.id:
+            return await interaction.response.send_message("🙅 Not your cell.", ephemeral=True)
+        await self.cog.lines(interaction)
+
+    @discord.ui.button(label="Escape", emoji="🏃", style=discord.ButtonStyle.red)
+    async def escape(self, interaction, button):
+        cog = interaction.client.get_cog("EscapeGame")
+        if cog:
+            await cog.start(interaction)
+
+    @discord.ui.button(label="Pay bail", emoji="🔓", style=discord.ButtonStyle.green)
+    async def pay(self, interaction, button):
+        await self.cog.bail(interaction, self.who)
+
+
+class BailPicker(discord.ui.View):
+    def __init__(self, cog, rows):
+        super().__init__(timeout=300)
+        self.cog = cog
+        pick = discord.ui.Select(placeholder="🔓 Pay someone's bail...", options=[
+            discord.SelectOption(label=f"{j['name']} · bail {j['bail']:,}"[:100], value=uid) for uid, j in rows[:25]])
+        pick.callback = self.picked
+        self.add_item(pick)
+        self.pick = pick
+
+    async def picked(self, interaction):
+        member = interaction.guild.get_member(int(self.pick.values[0]))
+        if not member:
+            return await interaction.response.send_message("🤷 They left.", ephemeral=True)
+        await self.cog.bail(interaction, member)
+
+
+class TipButton(discord.ui.View):
+    def __init__(self, cog, thief):
+        super().__init__(timeout=1800)
+        self.cog, self.thief = cog, thief
+
+    @discord.ui.button(label="Tip the Sheriff", emoji="📨", style=discord.ButtonStyle.secondary)
+    async def send_tip(self, interaction, button):
+        await self.cog.tip(interaction, self.thief)
 
 
 class Sheriff(commands.Cog):
@@ -363,7 +415,7 @@ class Sheriff(commands.Cog):
         from .kidnap import held
         if held(suspect.id):
             return await oops(interaction, f"📦 {suspect.display_name} is tied up in a trunk somewhere. "
-                                           "Rescue them first (`/rescue`), then arrest them.")
+                                           "Rescue them first (`/hostages`), then arrest them.")
         wait = int(data()["last_arrest"].get(str(cop.id), 0) + S("ARREST_COOLDOWN_MINUTES", 10) * 60 - now)
         if wait > 0:
             return await oops(interaction, f"📝 Still doing paperwork from the last arrest. {wait // 60 + 1} min.")
@@ -411,14 +463,14 @@ class Sheriff(commands.Cog):
                                           f"**Fine:** {coins(fine)} (👮 {coins(cut)} to the Sheriff"
                                           + (f" · 🕵️ {coins(spy_cut)} to a mystery informant" if spy_cut else "")
                                           + " · 🏦 the rest to the treasury)\n\n"
-                                          f"**Ways out:** wait · `/lines` (write ~{lines} lines) · `/bail` "
+                                          f"**Ways out:** wait · `/jail` → ✍️ write ~{lines} lines · 🏃 escape · 🔓 bail "
                                           f"({coins(data()['jail'][str(suspect.id)]['bail'])})")
         await interaction.response.send_message(content=suspect.mention, embed=embed)
         chat = self.jail_chat(guild)
         if chat:
             try:
                 await chat.send(f"🔒 **Welcome to County Jail, {suspect.mention}!** You'll be talking in here for a while.\n"
-                                f"Ways out: wait <t:{int(now + minutes * 60)}:R> · `/lines` · `/bail`\n"
+                                f"Ways out: wait <t:{int(now + minutes * 60)}:R> · `/jail` → ✍️ lines · 🏃 escape · 🔓 bail\n"
                                 f"-# Visitors welcome. Feeding the prisoners is not.")
             except discord.HTTPException:
                 pass
@@ -437,15 +489,11 @@ class Sheriff(commands.Cog):
                                                   f"the kidnapper. No ransom needed. 👮")
 
     # ---------- 🔒 jail ----------
-    @app_commands.command(name="lines", description="✍️ (In jail) Write lines to get out early")
-    @app_commands.guild_only()
     async def lines(self, interaction: discord.Interaction):
         if not jailed(interaction.user.id):
             return await oops(interaction, "😇 You're not in jail. (Yet.)")
         await interaction.response.send_modal(LineBox(self, interaction.user.id))
 
-    @app_commands.command(name="bail", description="🔓 Pay bail to get out of jail early (you or a friend)")
-    @app_commands.guild_only()
     async def bail(self, interaction: discord.Interaction, prisoner: discord.Member = None):
         prisoner = prisoner or interaction.user
         j = jailed(prisoner.id)
@@ -459,13 +507,29 @@ class Sheriff(commands.Cog):
                                                 allowed_mentions=discord.AllowedMentions.none())
         await self.release(interaction.guild_id, prisoner.id, None)
 
-    @app_commands.command(name="jail", description="🔒 Who's locked up right now")
+    @app_commands.command(name="jail", description="🔒 The jail: write lines, escape, pay bail (or see who's inside)")
+    @app_commands.describe(user="Someone's cell (to pay their bail)")
     @app_commands.guild_only()
-    async def jail(self, interaction: discord.Interaction):
-        lines = [f"🔒 **{j['name']}**: out <t:{int(j['until'])}:R> · bail {coins(j['bail'])}"
-                 + (f" · ✍️ {j['lines']} lines" if j.get("lines") else "")
-                 for uid, j in data()["jail"].items() if j["until"] > time.time() and j["guild"] == interaction.guild_id]
-        await interaction.response.send_message("\n".join(lines) or "🔓 The jail is empty. 🕸️")
+    async def jail(self, interaction: discord.Interaction, user: discord.Member = None):
+        me = interaction.user
+        who = user or me
+        j = jailed(who.id)
+        if j:
+            left = int(j["until"] - time.time()) // 60 + 1
+            mine = who.id == me.id
+            e = discord.Embed(title=f"🔒 {'Your cell' if mine else who.display_name + chr(39) + 's cell'}", color=RED,
+                              description=f"⏳ out <t:{int(j['until'])}:R> ({left} min)\n"
+                                          f"✍️ every line you write = {S('LINE_MINUTES', 3)} min off · 🏃 one escape try every "
+                                          f"{S('ESCAPE_COOLDOWN_MINUTES', 15)} min\n🔓 bail: **{coins(j['bail'])}**"
+                                          + (f" · lines written: {j['lines']}" if j.get("lines") else ""))
+            return await interaction.response.send_message(embed=e, view=JailPanel(self, who, mine), ephemeral=mine)
+        rows = [(uid, j) for uid, j in data()["jail"].items() if j["until"] > time.time() and j["guild"] == interaction.guild_id]
+        if not rows:
+            return await interaction.response.send_message("🔓 The jail is empty. 🕸️" if not user else
+                                                           f"😇 {user.display_name} isn't in jail.")
+        lines = [f"🔒 **{j['name']}**: out <t:{int(j['until'])}:R> · bail {coins(j['bail'])}" for uid, j in rows]
+        await interaction.response.send_message(embed=discord.Embed(title="🔒 County Jail", color=RED, description="\n".join(lines)),
+                                                view=BailPicker(self, rows))
 
     @app_commands.command(name="wanted", description="📜 Recent crimes and known suspects")
     @app_commands.guild_only()
@@ -498,8 +562,12 @@ class Sheriff(commands.Cog):
         await interaction.response.send_message(embed=embed)
 
     # ---------- 🕵️ spy ----------
-    @app_commands.command(name="investigate", description="🕵️ (Spy) Find out who did the latest crime against someone")
+    @app_commands.command(name="spy", description="🕵️ (Spy) Find out who did the latest crime against someone")
+    @app_commands.describe(victim="Who got robbed")
     @app_commands.guild_only()
+    async def spy(self, interaction: discord.Interaction, victim: discord.Member):
+        await self.investigate(interaction, victim)
+
     async def investigate(self, interaction: discord.Interaction, victim: discord.Member):
         spy, now = interaction.user, time.time()
         if not is_spy(spy):
@@ -529,18 +597,17 @@ class Sheriff(commands.Cog):
         name = thief.display_name if thief else "someone who left"
         data()["intel"].setdefault(str(spy.id), {})[str(thief_id)] = now
         save()
-        await oops(interaction, f"🕵️ **It was {name}.** ({CRIME_NAMES.get(c['what'], c['what'])} against {victim.display_name}, "
-                                f"<t:{int(c['t'])}:R>)\n-# Only you know. `/tip` the Sheriff, sell it to {victim.display_name}... "
-                                f"or blackmail {name}. 🤫")
+        text = (f"🕵️ **It was {name}.** ({CRIME_NAMES.get(c['what'], c['what'])} against {victim.display_name}, "
+                f"<t:{int(c['t'])}:R>)\n-# Only you know. Tip the Sheriff, sell it to {victim.display_name}... or blackmail {name}. 🤫")
+        view = TipButton(self, thief) if thief else None
+        await interaction.response.send_message(text, ephemeral=True, **({"view": view} if view else {}))
 
-    @app_commands.command(name="tip", description="🕵️ (Spy) Send the Sheriff an anonymous tip about someone")
-    @app_commands.guild_only()
     async def tip(self, interaction: discord.Interaction, suspect: discord.Member):
         spy = interaction.user
         if not is_spy(spy):
             return await oops(interaction, "🙅 Only the Spy sends tips. Or snitches. Same thing.")
         if str(suspect.id) not in data()["intel"].get(str(spy.id), {}):
-            return await oops(interaction, f"🕵️ You haven't found anything on {suspect.display_name}. `/investigate` first.")
+            return await oops(interaction, f"🕵️ You haven't found anything on {suspect.display_name}. `/spy` on their victim first.")
         crimes = record(suspect.id)
         hidden = [c for c in crimes if not c["known"]]
         if not hidden:
