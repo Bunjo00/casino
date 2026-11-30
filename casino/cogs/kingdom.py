@@ -471,8 +471,10 @@ class Kingdom(commands.Cog):
                             u[f] = 0
             elif k == "steal":
                 clear(steal.steal_data()["last"])
+                clear(steal.steal_data()["robbed"])  # (and the "just got robbed" protection)
             elif k == "kidnap":
                 clear(kidnap.data()["cooldown"])
+                clear(kidnap.data()["protected"])  # (and the "just released, leave them alone" protection)
             elif k == "rescue":
                 clear(kidnap.data()["rescue_last"])
             elif k == "curse":

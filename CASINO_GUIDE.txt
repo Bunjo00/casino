@@ -73,6 +73,7 @@ EVERYONE:
 /ransom <@person>             pay their ransom to free them (kidnapper gets 80%, the Royal Treasury 20%)
 /rescue <@person>             25% chance: free them + the kidnapper pays you 500. Fail: drop 100. Once an hour
 /hostages                     who's kidnapped right now
+/unkidnap <@person>           (King, or the kidnapper who took them) let a hostage go, no ransom
 Nobody pays in 2 hours = released at a gas station. Proof-of-life updates every 30 min.
 Can't be kidnapped: the King, the Tax Collector, people under 500 coins, people released in the last 12h.
 👑 THE KING:

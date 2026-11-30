@@ -412,6 +412,20 @@ class Kidnap(commands.Cog):
         await interaction.response.send_message(content=victim.mention, embed=embed, view=view)
         view.message = await interaction.original_response()
 
+    @app_commands.command(name="unkidnap", description="🕊️ Let a hostage go (the King, or the kidnapper who took them)")
+    @app_commands.guild_only()
+    async def unkidnap(self, interaction: discord.Interaction, hostage: discord.Member):
+        rec = held(hostage.id)
+        if not rec:
+            return await oops(interaction, f"😇 {hostage.display_name} isn't kidnapped.")
+        user, guild = interaction.user, interaction.guild
+        king = user.id == guild.owner_id or user.id in S("KING_IDS", [])
+        if not king and user.id != rec["kidnapper"]:
+            return await oops(interaction, "🙅 Only the King or their kidnapper can do that. Everyone else: `/ransom` or `/rescue`.")
+        await interaction.response.send_message("🕊️ Untying the ropes...", ephemeral=True)
+        await self.release(guild, hostage.id, f"👑 **The King has freed {hostage.display_name}!** The kidnapper flees in shame. 🏃"
+                           if king else f"🕊️ **{rec['kname']}** got bored and let **{hostage.display_name}** go. No ransom. 🤷")
+
     @app_commands.command(name="ransom", description="💰 Pay someone's ransom to free them")
     @app_commands.guild_only()
     async def ransom(self, interaction: discord.Interaction, victim: discord.Member):

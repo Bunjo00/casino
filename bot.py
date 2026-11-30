@@ -48,7 +48,7 @@ LOOKING = {"balance", "profile", "leaderboard", "wanted", "jail", "jobs", "treas
            "games", "shop"}  # (looking at things is fine, doing things isn't)
 LOOKING |= {"badges", "inventory", "career"}
 JAIL_ALLOWED = LOOKING | {"lines", "bail", "use"}
-HOSTAGE_ALLOWED = LOOKING | {"ransom"}
+HOSTAGE_ALLOWED = LOOKING | {"ransom", "unkidnap"}
 
 
 async def only_way_out(interaction):
