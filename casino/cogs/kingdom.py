@@ -70,6 +70,7 @@ FEATURES = {
     "witch": ("🧙‍♀️ Witch", {"curse", "brew"}),
     "council": ("🏛️ Council votes on new members", set()),
     "inactive": ("🧹 2-week inactivity rule", set()),
+    "events": ("🎉 Random events", set()),
 }
 
 
@@ -101,7 +102,8 @@ AREAS = {
     "icebreaker": ("⛏️ Icebreakers", {"question"}),
     "council": ("🏛️ Council", set()),
     "hideout": ("🚐 Kidnap hideout", set()),
-    "logs": ("🛠️ Bot logs", set()),  # (permission problems and other warnings go here)  # (hostages can only talk here; kidnap news is posted here)  # (new-member votes and the inactivity list are posted here)
+    "logs": ("🛠️ Bot logs", set()),
+    "events": ("🎉 Events", set()),  # (random events are posted here)  # (permission problems and other warnings go here)  # (hostages can only talk here; kidnap news is posted here)  # (new-member votes and the inactivity list are posted here)
 }
 
 
@@ -627,6 +629,25 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message(
             f"🧹 **Quietest people** (warned at {warn}d, removed at {days}d)\n" + ("\n".join(lines) or "everyone's active 🎉"),
             ephemeral=True)
+
+    @king.command(name="event", description="Start a random event now (or see them all)")
+    @app_commands.describe(which="Which event (empty = see the list)")
+    @app_commands.choices(which=[app_commands.Choice(name="🎲 Surprise me", value="random")] +
+                          [app_commands.Choice(name=label, value=key)
+                           for key, (label, _) in __import__("casino.cogs.events", fromlist=["EVENTS"]).EVENTS.items()])
+    async def event(self, interaction: discord.Interaction, which: app_commands.Choice[str] = None):
+        from . import events
+        cog = self.bot.get_cog("Events")
+        if which is None or not cog:
+            w = events.weights()
+            nxt = events.state().get("next", 0)
+            lines = [f"{label} · {'off' if not w.get(k) else f'weight {w[k]}'}" for k, (label, _) in events.EVENTS.items()]
+            return await interaction.response.send_message(
+                "**🎉 Events**\n" + "\n".join(lines) + f"\n\n⏰ next random one: <t:{int(nxt)}:R> (if people are around)"
+                "\n-# `/king event which:` starts one now · switch them all off: `/king toggle` · weights: EVENT_WEIGHTS",
+                ephemeral=True)
+        text = await cog.start(interaction.guild, None if which.value == "random" else which.value)
+        await interaction.response.send_message(text, ephemeral=True)
 
     @king.command(name="toggle", description="Switch role powers on/off (taxes, kidnapping, sheriff, spy, robbing...)")
     @app_commands.describe(feature="Which one (or everything)", state="On or off (empty = show what's on)")

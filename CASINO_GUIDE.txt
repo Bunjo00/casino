@@ -33,6 +33,10 @@ Bets: a number, 5k, half or all
                         💰 Treasurer: /treasury details:True (every coin in/out) · /treasury pay:@person amount: reason: (2,000/day)
                         👑 Royal payday every week from the treasury
 
+🎉 EVENTS               pop up by themselves every 1.5-3h when people are around (buttons, no commands):
+                        🪙 Coin Rain · 🏦 Bank Heist · 🏇 Horse Race · 🎁 Mystery Crate · 🐉 Boss Raid
+                        🚨 Crime Wave · 🌕 Full Moon · 🤖 Gremlin's Challenge
+                        King: /king event (start one now) · /king here area:🎉 Events · /king toggle · EVENT_WEIGHTS in settings
 🎉 FUN                  /question · /truthordare · /wouldyourather · /reroll · /ratings · /graveyard
 🔨 MODS                 /execute · /pardon
 

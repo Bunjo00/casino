@@ -35,8 +35,9 @@ from ..ui import GOLD, RED, coins, oops
 S = lambda name, default: getattr(config, name, default)  # noqa: E731
 CRIME_NAMES = {"rob": "🦹 robbery", "steal": "🎭 role theft", "kidnap": "🚐 kidnapping", "ransom": "💰 ransom money",
                "hack": "💻 hacking", "witchcraft": "🧙‍♀️ witchcraft",
-               "jailbreak": "🏃 jailbreak"}
-LINE_VERBS = {"rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers", "witchcraft": "curse people", "jailbreak": "break out of jail"}
+               "jailbreak": "🏃 jailbreak",
+               "heist": "🏦 bank heist"}
+LINE_VERBS = {"heist": "rob the royal bank", "rob": "rob people", "steal": "steal roles", "kidnap": "kidnap people", "ransom": "take ransom money", "hack": "hack computers", "witchcraft": "curse people", "jailbreak": "break out of jail"}
 JAIL_NAME = "🔒 County Jail"
 
 
@@ -458,7 +459,9 @@ class Sheriff(commands.Cog):
             ]), allowed_mentions=discord.AllowedMentions(users=[suspect]))
             return False
         hunch = not any(c["known"] for c in crimes)
-        fine = min(S("JAIL_FINE_MAX", 1000), bank.balance(suspect.id) * S("JAIL_FINE_PCT", 10) // 100)
+        from .events import active
+        wave = 2 if active("crimewave") else 1  # (🚨 Crime Wave: double fines)
+        fine = min(S("JAIL_FINE_MAX", 1000) * wave, bank.balance(suspect.id) * S("JAIL_FINE_PCT", 10) * wave // 100)
         bank.take(suspect.id, fine)
         cut = fine * S("SHERIFF_CUT", 25) // 100
         spy_id = data()["tips"].pop(str(suspect.id), None)
@@ -511,6 +514,16 @@ class Sheriff(commands.Cog):
                     await cog.release(guild, vid, f"🕊️ **{rec.get('name', 'The hostage')} is FREE!** The Sheriff busted "
                                                   f"the kidnapper. No ransom needed. 👮")
         return True
+
+    async def jail_for(self, guild, member, minutes, crime, channel_id):
+        """Straight to jail, no fine (events like a failed Bank Heist)."""
+        from_vc = member.voice.channel.id if getattr(member, "voice", None) and member.voice.channel else None
+        data()["jail"][str(member.id)] = {"until": time.time() + minutes * 60, "guild": guild.id, "name": member.display_name,
+                                          "channel": channel_id, "bail": S("BAIL_MIN", 200), "crime": crime,
+                                          "from": from_vc, "lines": 0}
+        save()
+        await self.set_jail_role(guild, member, True)
+        await self.lock_up(member)
 
     # ---------- 🔒 jail ----------
     async def lines(self, interaction: discord.Interaction):

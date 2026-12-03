@@ -621,7 +621,8 @@ class Arcade(commands.Cog):
         if bank.balance(thief.id) < 100:
             return await oops(interaction, "💸 You need at least 🪙 100 to afford the getaway car.")
         me["last_rob"] = time.time()
-        if random.random() < config.ROB_CHANCE:
+        from .events import active
+        if random.random() < config.ROB_CHANCE + (getattr(config, "CRIME_WAVE_BONUS", 0.25) if active("crimewave") else 0):
             loot = min(5000, int(bank.balance(victim.id) * random.uniform(0.05, 0.15)))
             bank.take(victim.id, loot)
             bank.add(thief.id, loot)

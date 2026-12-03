@@ -129,12 +129,20 @@ class Witch(commands.Cog):
         if curse_of(victim.id):
             return await oops(interaction, f"🧙‍♀️ {victim.display_name} is already cursed. Don't be greedy.")
         wait = int(data()["last_curse"].get(str(witch.id), 0) + S("CURSE_COOLDOWN_MINUTES", 60) * 60 - now)
-        if wait > 0:
+        from .events import active
+        if wait > 0 and not active("fullmoon"):  # (🌕 Full Moon: no waiting)
             return await oops(interaction, f"🧙‍♀️ Your cauldron is still bubbling. {wait // 60 + 1} min.")
         data()["last_curse"][str(witch.id)] = now
-        kind = random.choice(list(CURSES))
+        text = await self.cast(guild, victim, witch.id)
+        await interaction.response.send_message(text, allowed_mentions=discord.AllowedMentions(users=[victim]),
+                                                view=LiftCurse(self, victim))
+
+    async def cast(self, guild, victim, by_id, kind=None):
+        """Puts a curse on someone (checks already done). Returns the announcement text. Used by /curse and the Full Moon."""
+        now = time.time()
+        kind = kind or random.choice(list(CURSES))
         minutes = S("CURSE_MINUTES", 30)
-        rec = {"kind": kind, "label": CURSES[kind], "until": now + minutes * 60, "by": witch.id, "guild": guild.id}
+        rec = {"kind": kind, "label": CURSES[kind], "until": now + minutes * 60, "by": by_id, "guild": guild.id}
         extra = ""
         if kind == "frog":
             rec["old_nick"] = victim.nick
@@ -147,10 +155,11 @@ class Witch(commands.Cog):
                     extra = "\n-# (I couldn't change their nickname: give me **Manage Nicknames**. Imagine it.)"
         data()["curses"][str(victim.id)] = rec
         bank.dirty = True
-        from .sheriff import log_crime
-        log_crime(witch.id, "witchcraft", victim.id)
         from . import badges
-        badges.count(witch.id, "curses")
+        if by_id:
+            from .sheriff import log_crime
+            log_crime(by_id, "witchcraft", victim.id)
+            badges.count(by_id, "curses")
         if kind == "frog":
             badges.unlock(victim.id, "ribbit")
         intro = random.choice(["🧙‍♀️ *Eye of newt, toe of frog...*", "🧙‍♀️ *Bubble bubble, toil and trouble...*",
@@ -158,9 +167,7 @@ class Witch(commands.Cog):
         what = {"frog": f"{victim.mention} has been turned into a **🐸 FROG**! Ribbit.",
                 "hex": f"{victim.mention} has been **💀 HEXED**! Their next win pays half.",
                 "butter": f"{victim.mention} has **🧈 BUTTERFINGERS**! Their next paycheck slips right out of their hands."}[kind]
-        await interaction.response.send_message(
-            f"{intro}\n{what}\n-# Lasts {minutes} min · 💚 an Antidote or the Witch can break it{extra}",
-            allowed_mentions=discord.AllowedMentions(users=[victim]), view=LiftCurse(self, victim))
+        return f"{intro}\n{what}\n-# Lasts {minutes} min · 💚 an Antidote or the Witch can break it{extra}"
 
     @app_commands.command(name="brew", description="🧙‍♀️ (Witch) Brew a random potion")
     async def brew(self, interaction: discord.Interaction):

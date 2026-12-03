@@ -96,6 +96,11 @@ LUCKY_HOUR = _get("LUCKY_HOUR", True)
 LUCKY_HOUR_BONUS = _get("LUCKY_HOUR_BONUS", 25)
 LUCKY_HOUR_RANGE = _get("LUCKY_HOUR_RANGE", (14, 22))
 DRAG_TO_ACT = _get("DRAG_TO_ACT", True)
+EVENTS = _get("EVENTS", True)
+EVENT_EVERY_MINUTES = _get("EVENT_EVERY_MINUTES", (90, 180))
+EVENT_NEEDS_ACTIVITY_MINUTES = _get("EVENT_NEEDS_ACTIVITY_MINUTES", 30)
+EVENT_WEIGHTS = _get("EVENT_WEIGHTS", {})
+CRIME_WAVE_BONUS = _get("CRIME_WAVE_BONUS", 0.25)
 ACHIEVEMENTS = _get("ACHIEVEMENTS", True)
 ITEM_PRICES = _get("ITEM_PRICES", {})
 SHIELD_MINUTES = _get("SHIELD_MINUTES", 60)
@@ -159,3 +164,10 @@ os.makedirs(DATA_DIR, exist_ok=True)
 DATA_FILE = os.path.join(DATA_DIR, "casino.json")
 OLD_FILES = [os.path.join(ROOT, "data.json"), os.path.join(ROOT, "graveyard.json"), os.path.join(ROOT, "roles.json")]
 PROMPTS_FOLDER = os.path.join(ROOT, "prompts")
+
+
+# Anything else in settings.py (new modules' settings) is available too, without listing it above.
+if _s is not None:
+    for _name in dir(_s):
+        if _name.isupper() and _name not in globals():
+            globals()[_name] = getattr(_s, _name)

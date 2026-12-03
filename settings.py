@@ -189,3 +189,27 @@ DRAG_TO_ACT = True            # Kidnapper drags someone into the hideout = kidna
 # ---------- 💰 Royal Treasurer (/king assign treasurer) ----------
 TREASURER_ROLE = "💰 Royal Treasurer"
 TREASURER_DAILY_LIMIT = 2000  # most the Treasurer can pay out per day with /treasury pay: (the King has no limit)
+
+# ---------- 🎉 random events (Gester's events.py) ----------
+EVENTS = True                     # random events (only when people are around, never in ICE_QUIET_HOURS)
+EVENT_EVERY_MINUTES = (90, 180)   # a new one every 1.5-3 hours
+EVENT_NEEDS_ACTIVITY_MINUTES = 30 # only if someone used Gester in the last 30 min
+EVENT_WEIGHTS = {"coinrain": 4, "heist": 2, "race": 3, "crate": 3, "boss": 2, "crimewave": 1, "fullmoon": 1, "gremlin": 2}
+                                  # how often each one comes up (0 = never)
+COINRAIN_PILE = (400, 1500)       # 🪙 coins falling
+COINRAIN_SPOTS = 5                # how many people can grab
+HEIST_LOOT_PCT = 8                # 🏦 % of the treasury up for grabs...
+HEIST_MAX_LOOT = 6000             # ...at most this
+HEIST_MIN_CREW = 2
+HEIST_BASE_ODDS = 0.2             # + 0.1 per robber, up to 0.75
+HEIST_JAIL_MINUTES = 15           # failed heist = the whole crew in jail
+RACE_BET = 100                    # 🏇 one bet
+RACE_HOUSE_BONUS = 50             # winners split the pot + this % extra
+BOSS_HP_PER_PERSON = 1500         # 🐉 boss health (x people around)
+BOSS_MINUTES = 60
+BOSS_REWARD = 300                 # each fighter (+ 10% of their damage)
+CRIME_WAVE_MINUTES = 30           # 🚨 rob/steal chance +CRIME_WAVE_BONUS, Sheriff fines x2
+CRIME_WAVE_BONUS = 0.25
+FULL_MOON_MINUTES = 60            # 🌕 Witch has no cooldown, a random curse every FULL_MOON_CURSE_EVERY min
+FULL_MOON_CURSE_EVERY = 15
+GREMLIN_CHALLENGE_BET = 100       # 🤖 Gremlin's coinflip challenge

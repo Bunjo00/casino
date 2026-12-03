@@ -112,6 +112,9 @@ class Steal(commands.Cog):
         chance = S("STEAL_CHANCE", 0.35)
         if take_item(thief.id, "lockpick"):
             chance += S("LOCKPICK_BONUS", 0.35)
+        from .events import active
+        if active("crimewave"):
+            chance += S("CRIME_WAVE_BONUS", 0.25)
         if random.random() < chance:
             from .sheriff import log_crime
             log_crime(thief.id, "steal", victim.id)
