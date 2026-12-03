@@ -302,7 +302,7 @@ class Council(commands.Cog):
             member = guild.get_member(v["member"])
             if member:
                 try:
-                    await member.send(f"👋 Thanks for stopping by **{guild.name}**, but the council decided it's not "
+                    await member.send(f"👋 Thanks for stopping by **{guild.name}**, but the {'King' if v.get('king') else 'council'} decided it's not "
                                       "the right fit this time. Take care! 💛")
                 except discord.HTTPException:
                     pass
