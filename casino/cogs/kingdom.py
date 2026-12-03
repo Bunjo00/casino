@@ -42,6 +42,10 @@ JOBS = {
     "spy": {"title": "Spy", "emoji": "🕵️", "setting": "SPY_ROLE", "color": 0x2F3136, "secret": True,
             "announce": "🕵️ {user}, you are now the King's **Spy**. Tell no one. 🤫\n"
                         "-# `/spy @victim` finds out who robbed them · then 📨 tip the Sheriff (you get a cut)"},
+    "treasurer": {"title": "Royal Treasurer", "emoji": "💰", "setting": "TREASURER_ROLE", "color": 0xF1C40F,
+                  "announce": "💰 **By order of the King**, {user} is now the **Royal Treasurer**!\n"
+                              "-# They watch every coin in the treasury (`/treasury details:True`) and can pay grants from it "
+                              "(`/treasury pay:`), up to a daily limit. The King sees everything. 👀"},
     "witch": {"title": "Witch", "emoji": "🧙‍♀️", "setting": "WITCH_ROLE", "color": 0x8E44AD,
               "announce": "🧙‍♀️ **By order of the King**, {user} is now the **Witch**!\n"
                           "-# `/curse` people (🐸 frog, 💀 hex, 🧈 butterfingers), `/brew` potions, lift curses for a price. "
@@ -251,20 +255,74 @@ class Kingdom(commands.Cog):
         self.bot = bot
 
     # ---------- everyone ----------
-    @app_commands.command(name="treasury", description="🏦 See the Royal Treasury")
+    @app_commands.command(name="treasury", description="🏦 The Royal Treasury (Treasurer: see every coin, pay grants)")
+    @app_commands.describe(details="(Treasurer/King) where the money came from and went",
+                           pay="(Treasurer/King) pay someone from the treasury", amount="How much to pay",
+                           reason="What it's for (shown to everyone)")
     @app_commands.guild_only()
-    async def treasury(self, interaction: discord.Interaction):
-        k = bank.kingdom()
+    async def treasury(self, interaction: discord.Interaction, details: bool = False, pay: discord.Member = None,
+                       amount: app_commands.Range[int, 1] = None, reason: str = None):
+        k, guild, me = bank.kingdom(), interaction.guild, interaction.user
+        boss = me.id == guild.owner_id or me.id in S("KING_IDS", []) or \
+            any(r.name == job_role_name("treasurer") for r in getattr(me, "roles", []))
+        if pay or details:
+            if not boss:
+                return await oops(interaction, "🙅 Only the 💰 Royal Treasurer (or the King) can do that.")
+        if pay:
+            if pay.bot or not amount:
+                return await oops(interaction, "🤨 Pick a person and an amount.")
+            king = me.id == guild.owner_id or me.id in S("KING_IDS", [])
+            today = time.strftime("%Y-%m-%d")
+            spent = k.setdefault("grants", {})
+            used = spent.get(today, 0)
+            limit = S("TREASURER_DAILY_LIMIT", 2000)
+            if not king and used + amount > limit:
+                return await oops(interaction, f"🏦 Daily limit: {coins(limit)}. Already paid today: {coins(used)}. "
+                                               "Ask the King for more.")
+            if not bank.treasury_take(amount, f"💰 grant to {pay.display_name}" + (f": {reason[:40]}" if reason else "")):
+                return await oops(interaction, f"🏦 The treasury only has {coins(k['treasury'])}.")
+            if not king:
+                spent.clear()
+                spent[today] = used + amount
+            bank.add(pay.id, amount)
+            bank.dirty = True
+            text = (f"💰 {me.mention} paid {pay.mention} **{coins(amount)}** from the Royal Treasury"
+                    + (f" for *{reason[:100]}*" if reason else "") + f". Treasury left: {coins(k['treasury'])}")
+            await interaction.response.send_message(text, allowed_mentions=discord.AllowedMentions(users=[pay]))
+            court = area_channel(guild, "court")
+            if court and court.id != interaction.channel_id:
+                try:
+                    await court.send(f"📜 {text}", allowed_mentions=discord.AllowedMentions.none())
+                except discord.HTTPException:
+                    pass
+            return
         role = collector_role(interaction.guild)
         holders = [m.mention for m in role.members] if role else []
+        trole = discord.utils.get(guild.roles, name=job_role_name("treasurer"))
+        treasurers = [m.mention for m in trole.members] if trole else []
         last = k["taxday"].get(str(interaction.guild_id), 0)
         next_day = last + S("TAXDAY_DAYS", 7) * 86400
+        week = [e for e in k.get("ledger", []) if time.time() - e[0] < 7 * 86400]
+        came, went = sum(e[1] for e in week if e[1] > 0), -sum(e[1] for e in week if e[1] < 0)
         embed = discord.Embed(title="🏦 The Royal Treasury", color=GOLD, description=f"# {coins(k['treasury'])}")
-        embed.add_field(name="🧾 Tax Collector", value=", ".join(holders) or "nobody yet (`/king assign`)")
-        embed.add_field(name="📈 Taxes collected", value=coins(k["collected"]))
+        embed.add_field(name="💰 Treasurer", value=", ".join(treasurers) or "nobody yet (`/king assign`)")
+        embed.add_field(name="🧾 Tax Collector", value=", ".join(holders) or "nobody yet")
         embed.add_field(name="📅 Next Tax Day", value="ready!" if time.time() >= next_day else f"<t:{int(next_day)}:R>")
-        embed.set_footer(text="Taxes flow in · bank loans flow out · long live the King 👑")
-        await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        embed.add_field(name="📈 This week", value=f"in {coins(came)} · out {coins(went)}", inline=False)
+        if details:
+            by = {}
+            for e in week:
+                name = "💰 grants" if e[2].startswith("💰 grant") else e[2].split(":")[0]
+                by.setdefault(name, [0, 0])[0 if e[1] > 0 else 1] += abs(e[1])
+            embed.add_field(name="🧮 Where it came from / went (7 days)", inline=False, value="\n".join(
+                f"{name}: " + (f"+{coins(a)}" if a else "") + (" " if a and b else "") + (f"-{coins(b)}" if b else "")
+                for name, (a, b) in sorted(by.items(), key=lambda x: -(x[1][0] + x[1][1]))) or "nothing yet")
+            embed.add_field(name="🧾 Last moves", inline=False, value="\n".join(
+                f"<t:{e[0]}:R> {'➕' if e[1] > 0 else '➖'} {coins(abs(e[1]))} · {e[2]}"
+                for e in reversed(k.get("ledger", [])[-10:])) or "nothing yet")
+        embed.set_footer(text="Taxes, fines and fees flow in · loans, payday and grants flow out · long live the King 👑")
+        await interaction.response.send_message(embed=embed, ephemeral=details,
+                                                allowed_mentions=discord.AllowedMentions.none())
 
     @app_commands.command(name="jobs", description="👑 The royal jobs and who has them")
     @app_commands.guild_only()
@@ -274,7 +332,7 @@ class Kingdom(commands.Cog):
         embed = discord.Embed(title="👑 The Royal Court", color=GOLD,
                               description=f"👑 **King:** {king.mention if king else 'the server owner'}")
         powers = {"tax": "`/tax` · `/taxday`", "sheriff": "`/arrest` · `/wanted`", "kidnapper": "`/kidnap`",
-                  "spy": "`/spy`", "witch": "`/curse` · `/brew`"}
+                  "spy": "`/spy`", "witch": "`/curse` · `/brew`", "treasurer": "`/treasury`"}
         for key, info in JOBS.items():
             role = discord.utils.get(guild.roles, name=job_role_name(key))
             holders = [m.mention for m in role.members] if role else []
@@ -652,12 +710,15 @@ class Kingdom(commands.Cog):
     async def treasury_cmd(self, interaction: discord.Interaction, action: app_commands.Choice[str],
                            amount: app_commands.Range[int, 0]):
         k = bank.kingdom()
+        before = k["treasury"]
         if action.value == "add":
             k["treasury"] += amount
         elif action.value == "take":
             k["treasury"] = max(0, k["treasury"] - amount)
         else:
             k["treasury"] = amount
+        if k["treasury"] != before:
+            bank.ledger(k["treasury"] - before, "👑 the King")
         bank.dirty = True
         await interaction.response.send_message(f"🏦 Treasury is now **{coins(k['treasury'])}**.", ephemeral=True)
 
@@ -670,7 +731,9 @@ class Kingdom(commands.Cog):
             return await oops(interaction, f"🤷 {user.display_name} hasn't been taxed.")
         entry["refunded"] = True
         bank.add(user.id, entry["paid"])
-        k["treasury"] = max(0, k["treasury"] - (entry["paid"] - entry["cut"]))
+        back = min(k["treasury"], entry["paid"] - entry["cut"])
+        k["treasury"] -= back
+        bank.ledger(-back, "🧾 tax refund")
         if entry["cut"] and entry["collector"]:
             bank.take(entry["collector"], min(entry["cut"], bank.balance(entry["collector"])))
         bank.dirty = True

@@ -182,16 +182,33 @@ class Bank:
     def treasury(self):
         return self.kingdom()["treasury"]
 
-    def treasury_add(self, amount):
+    LEDGER_NAMES = {"kingdom": "🧾 taxes", "kidnap": "💰 ransom fee", "sheriff": "👮 fines & bail", "loans": "🏦 loans",
+                    "botplayer": "🏦 loans", "work": "👑 royal payday", "economy": "🎁 giveaway", "treasurer": "💰 treasurer"}
+
+    def ledger(self, amount, why=None):
+        """Writes every treasury move down (the Treasurer and the King can see it with /treasury details:True)."""
+        if not why:
+            import inspect
+            caller = os.path.splitext(os.path.basename(inspect.stack()[2].filename))[0]
+            why = self.LEDGER_NAMES.get(caller, caller)
+        log = self.kingdom().setdefault("ledger", [])
+        log.append([int(time.time()), int(amount), why])
+        del log[:-300]  # (keeps the last 300)
+
+    def treasury_add(self, amount, why=None):
         self.kingdom()["treasury"] += int(amount)
+        if amount:
+            self.ledger(amount, why)
         self.dirty = True
 
-    def treasury_take(self, amount):
+    def treasury_take(self, amount, why=None):
         """Takes coins out of the treasury. False if it doesn't have enough."""
         k = self.kingdom()
         if amount > k["treasury"]:
             return False
         k["treasury"] -= int(amount)
+        if amount:
+            self.ledger(-amount, why)
         self.dirty = True
         return True
 

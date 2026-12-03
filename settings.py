@@ -144,7 +144,7 @@ WORK_COOLDOWN_SCALE = 1.0     # 0.5 = everyone can work twice as often
 WORK_EVENT_CHANCE = 0.15      # chance of a funny event (double pay, no pay...)
 HACKER_CATCH_CHANCE = 0.20    # the hacker gets traced: no pay + a crime on their record
 ROYAL_PAYDAY = True           # weekly salary from the treasury for royal jobs (posted in the court)
-ROYAL_SALARIES = {"tax": 300, "sheriff": 400, "spy": 300, "kidnapper": 0}
+ROYAL_SALARIES = {"tax": 300, "sheriff": 400, "spy": 300, "treasurer": 300, "kidnapper": 0}
 
 # ---------- 🛒 shop items + 🏅 achievements ----------
 ITEM_PRICES = {}              # change prices, e.g. {"shield": 800, "lockpick": 250}
@@ -185,3 +185,7 @@ LUCKY_HOUR_RANGE = (14, 22)   # it starts somewhere between these hours (Pi's cl
 # ---------- 🖱️ drag-to-act ----------
 DRAG_TO_ACT = True            # Kidnapper drags someone into the hideout = kidnap · Sheriff drags into the jail = arrest
                               # (needs the jail/hideout voice channels set: /king jail · /king hideout, and "View Audit Log")
+
+# ---------- 💰 Royal Treasurer (/king assign treasurer) ----------
+TREASURER_ROLE = "💰 Royal Treasurer"
+TREASURER_DAILY_LIMIT = 2000  # most the Treasurer can pay out per day with /treasury pay: (the King has no limit)

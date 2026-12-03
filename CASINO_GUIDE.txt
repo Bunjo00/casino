@@ -30,6 +30,7 @@ Bets: a number, 5k, half or all
                         🕵️ Spy (secret): /spy @victim → then 📨 tip the Sheriff
                         🧙‍♀️ Witch: /curse (🐸 frog · 💀 hex · 🧈 butterfingers) · /brew potions · ✨ lift-curse button
                         🦹 Kidnapper: /kidnap
+                        💰 Treasurer: /treasury details:True (every coin in/out) · /treasury pay:@person amount: reason: (2,000/day)
                         👑 Royal payday every week from the treasury
 
 🎉 FUN                  /question · /truthordare · /wouldyourather · /reroll · /ratings · /graveyard

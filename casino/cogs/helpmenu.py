@@ -30,7 +30,7 @@ PAGES = {
               "-# 🛡️ a Shield from `/shop` keeps robbers away"),
     "jobs": ("🎭 Royal jobs", "The King hands these out. See who has them: `/jobs`\n"
              "🧾 Tax Collector: `/tax` `/taxday`\n👮 Sheriff: `/arrest`\n🕵️ Spy (secret): `/spy`\n"
-             "🧙‍♀️ Witch: `/curse` `/brew`\n🦹 Kidnapper: `/kidnap`\n"
+             "🧙‍♀️ Witch: `/curse` `/brew`\n🦹 Kidnapper: `/kidnap`\n💰 Treasurer: `/treasury` (details, pay grants)\n"
              "-# 👑 Royal payday every week · `/treasury`"),
     "fun": ("🎉 Fun", "`/question` icebreaker · `/truthordare` · `/wouldyourather`\n"
             "`/reroll` random role name + color · `/ratings` · `/graveyard`"),
