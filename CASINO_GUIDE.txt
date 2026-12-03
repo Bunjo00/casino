@@ -20,6 +20,7 @@ Bets: a number, 5k, half or all
 🦹 CRIME                /rob · /steal  (anonymous if it works!)
                         /kidnap (Kidnapper) · /hostages → 💰 pay a ransom · 🦸 rescue · 🏃 escape · 🕊️ let go (King/kidnapper)
 👮 LAW                  /wanted  recent crimes · /arrest (Sheriff)
+🔓 RELEASE              /release @person: out of jail or the van (👑 King: anyone · 👮 Sheriff: prisoners · 🦹 kidnapper: their hostage)
 🔒 JAIL                 /jail → ✍️ write lines (3 min off each) · 🏃 escape · 🔓 pay bail (also for a friend)
                         In jail / kidnapped: you can only look around (balance, profile, help...) until you're out
 

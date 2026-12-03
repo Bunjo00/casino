@@ -187,9 +187,14 @@ class JailPanel(discord.ui.View):
         if cog:
             await cog.start(interaction)
 
-    @discord.ui.button(label="Pay bail", emoji="🔓", style=discord.ButtonStyle.green)
+    @discord.ui.button(label="Pay bail", emoji="💰", style=discord.ButtonStyle.green)
     async def pay(self, interaction, button):
         await self.cog.bail(interaction, self.who)
+
+    @discord.ui.button(label="Release (Sheriff / King)", emoji="🔓", style=discord.ButtonStyle.secondary)
+    async def let_out(self, interaction, button):
+        from .release import free
+        await free(interaction.client, interaction, self.who)
 
 
 class BailPicker(discord.ui.View):

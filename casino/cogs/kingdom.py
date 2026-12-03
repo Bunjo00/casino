@@ -411,14 +411,10 @@ class Kingdom(commands.Cog):
             return await oops(interaction, "🤷 Nobody to fire.")
         await interaction.response.send_message(f"🪓 **Fired:** {', '.join(fired)}. The people rejoice! 🎉")
 
-    @king.command(name="free", description="Release a hostage right now")
+    @king.command(name="free", description="Let someone out of jail or the kidnapper's van (same as /release)")
     async def free(self, interaction: discord.Interaction, user: discord.Member):
-        from .kidnap import held
-        if not held(user.id):
-            return await oops(interaction, f"😇 {user.display_name} isn't kidnapped.")
-        await interaction.response.send_message("👑 The King intervenes...")
-        await self.bot.get_cog("Kidnap").release(interaction.guild, user.id,
-                                                 f"👑 **The King has freed {user.display_name}!** The kidnapper flees in shame. 🏃")
+        from .release import free
+        await free(self.bot, interaction, user)
 
     @king.command(name="here", description="Use INSIDE a channel: make it the shop / career center / court / jail...")
     @app_commands.describe(area="What this channel is for (empty = see all)", remove="Undo: that area works anywhere again")

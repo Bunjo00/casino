@@ -561,9 +561,10 @@ class HostageActions(discord.ui.View):
     async def save(self, interaction, button):
         await self.cog.rescue(interaction, self.member)
 
-    @discord.ui.button(label="Let go (King / kidnapper)", emoji="🕊️", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Release (King / kidnapper)", emoji="🔓", style=discord.ButtonStyle.secondary)
     async def let_go(self, interaction, button):
-        await self.cog.unkidnap(interaction, self.member)
+        from .release import free
+        await free(interaction.client, interaction, self.member)
 
 
 async def setup(bot):

@@ -26,6 +26,7 @@ PAGES = {
     "crime": ("🦹 Crime & jail", "`/rob` steal coins · `/steal` steal a role · *(anonymous if it works!)*\n"
               "`/kidnap` (Kidnapper) · `/hostages` ransom, rescue or escape\n"
               "`/wanted` recent crimes · `/jail` write lines, escape or pay bail\n"
+              "`/release` let someone out (King, Sheriff, or the kidnapper)\n"
               "-# 🛡️ a Shield from `/shop` keeps robbers away"),
     "jobs": ("🎭 Royal jobs", "The King hands these out. See who has them: `/jobs`\n"
              "🧾 Tax Collector: `/tax` `/taxday`\n👮 Sheriff: `/arrest`\n🕵️ Spy (secret): `/spy`\n"
@@ -36,7 +37,7 @@ PAGES = {
     "king": ("👑 King", "`/king assign` / `fire` jobs · `/king council` · `/king here` set up channels\n"
              "`/king toggle` switch things off · `/king reset` cooldowns\n"
              "`/king jail` / `hideout` voice channels · `/king safe` · `/king inactive`\n"
-             "`/king free` a hostage · `/king refund` · `/king immune` · `/locked`"),
+             "`/king free` / `/release` anyone · `/king refund` · `/king immune` · `/locked`"),
 }
 BUTTONS = [("games", "🎰", "Games"), ("money", "💰", "Money"), ("work", "💼", "Work"), ("shop", "🛒", "Shop"),
            ("crime", "🦹", "Crime"), ("jobs", "🎭", "Jobs"), ("fun", "🎉", "Fun"), ("king", "👑", "King")]
