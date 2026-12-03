@@ -180,3 +180,7 @@ ESCAPE_FAIL_RANSOM = 10       # caught escaping the van: the ransom goes up this
 LUCKY_HOUR = True             # once a day, at a random time, every casino win pays extra for an hour
 LUCKY_HOUR_BONUS = 25         # +this % on wins during the Lucky Hour
 LUCKY_HOUR_RANGE = (14, 22)   # it starts somewhere between these hours (Pi's clock)
+
+# ---------- 🖱️ drag-to-act ----------
+DRAG_TO_ACT = True            # Kidnapper drags someone into the hideout = kidnap · Sheriff drags into the jail = arrest
+                              # (needs the jail/hideout voice channels set: /king jail · /king hideout, and "View Audit Log")

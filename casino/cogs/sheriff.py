@@ -400,25 +400,43 @@ class Sheriff(commands.Cog):
         await self.bot.wait_until_ready()
 
     # ---------- 👮 sheriff ----------
+    def problem(self, cop, suspect, guild, now=None):
+        """Why this arrest can't happen (or None). Used by /arrest and by dragging someone into the jail."""
+        now = now or time.time()
+        if not is_sheriff(cop):
+            return "🙅 Only the 👮 Sheriff can arrest people. The King hands out the badge with `/king assign`."
+        if suspect.bot or suspect.id == cop.id:
+            return "🤨 Pick a real suspect."
+        if suspect.id == guild.owner_id or suspect.id in S("KING_IDS", []):
+            return "👑 You can't arrest the King. The King IS the law."
+        if jailed(suspect.id):
+            return f"🔒 {suspect.display_name} is already in jail."
+        from .kidnap import held
+        if held(suspect.id):
+            return f"📦 {suspect.display_name} is tied up in a trunk somewhere. Rescue them first (`/hostages`), then arrest them."
+        wait = int(data()["last_arrest"].get(str(cop.id), 0) + S("ARREST_COOLDOWN_MINUTES", 10) * 60 - now)
+        if wait > 0:
+            return f"📝 Still doing paperwork from the last arrest. {wait // 60 + 1} min."
+        return None
+
     @app_commands.command(name="arrest", description="👮 (Sheriff) Throw a criminal in jail")
     @app_commands.guild_only()
     async def arrest(self, interaction: discord.Interaction, suspect: discord.Member):
-        cop, guild, now = interaction.user, interaction.guild, time.time()
-        if not is_sheriff(cop):
-            return await oops(interaction, "🙅 Only the 👮 Sheriff can arrest people. The King hands out the badge with `/king assign`.")
-        if suspect.bot or suspect.id == cop.id:
-            return await oops(interaction, "🤨 Pick a real suspect.")
-        if suspect.id == guild.owner_id or suspect.id in S("KING_IDS", []):
-            return await oops(interaction, "👑 You can't arrest the King. The King IS the law.")
-        if jailed(suspect.id):
-            return await oops(interaction, f"🔒 {suspect.display_name} is already in jail.")
-        from .kidnap import held
-        if held(suspect.id):
-            return await oops(interaction, f"📦 {suspect.display_name} is tied up in a trunk somewhere. "
-                                           "Rescue them first (`/hostages`), then arrest them.")
-        wait = int(data()["last_arrest"].get(str(cop.id), 0) + S("ARREST_COOLDOWN_MINUTES", 10) * 60 - now)
-        if wait > 0:
-            return await oops(interaction, f"📝 Still doing paperwork from the last arrest. {wait // 60 + 1} min.")
+        why = self.problem(interaction.user, suspect, interaction.guild)
+        if why:
+            return await oops(interaction, why)
+        first = [True]
+
+        async def say(content=None, **kwargs):
+            if first[0]:
+                first[0] = False
+                return await interaction.response.send_message(content=content, **kwargs)
+            return await interaction.followup.send(content=content, **kwargs)
+        await self.book(interaction.guild, interaction.user, suspect, interaction.channel_id, say)
+
+    async def book(self, guild, cop, suspect, channel_id, say):
+        """Does the arrest (checks already passed). say(...) posts a message. Returns True if they went to jail."""
+        now = time.time()
         data()["last_arrest"][str(cop.id)] = now
         crimes = record(suspect.id)
 
@@ -427,13 +445,13 @@ class Sheriff(commands.Cog):
             bank.take(cop.id, sorry)
             bank.add(suspect.id, sorry)
             save()
-            return await interaction.response.send_message(random.choice([
+            await say(random.choice([
                 f"🤦 {cop.mention} slapped the cuffs on {suspect.mention}... who did **nothing wrong**. "
                 f"The Sheriff pays **{coins(sorry)}** in apology money.",
                 f"🚨 FALSE ARREST! {suspect.mention} was just minding their business. "
                 f"{cop.mention} pays them **{coins(sorry)}** and a sincere 'my bad'.",
             ]), allowed_mentions=discord.AllowedMentions(users=[suspect]))
-
+            return False
         hunch = not any(c["known"] for c in crimes)
         fine = min(S("JAIL_FINE_MAX", 1000), bank.balance(suspect.id) * S("JAIL_FINE_PCT", 10) // 100)
         bank.take(suspect.id, fine)
@@ -447,7 +465,7 @@ class Sheriff(commands.Cog):
         minutes = S("JAIL_MINUTES", 30)
         from_vc = suspect.voice.channel.id if suspect.voice and suspect.voice.channel else None
         data()["jail"][str(suspect.id)] = {"until": now + minutes * 60, "guild": guild.id, "name": suspect.display_name,
-                                           "channel": interaction.channel_id, "bail": max(S("BAIL_MIN", 200), fine * 2),
+                                           "channel": channel_id, "bail": max(S("BAIL_MIN", 200), fine * 2),
                                            "crime": crimes[-1]["what"], "from": from_vc, "lines": 0}
         data()["crimes"].pop(str(suspect.id), None)  # (their record is paid for)
         save()
@@ -465,7 +483,7 @@ class Sheriff(commands.Cog):
                                           + " · 🏦 the rest to the treasury)\n\n"
                                           f"**Ways out:** wait · `/jail` → ✍️ write ~{lines} lines · 🏃 escape · 🔓 bail "
                                           f"({coins(data()['jail'][str(suspect.id)]['bail'])})")
-        await interaction.response.send_message(content=suspect.mention, embed=embed)
+        await say(content=suspect.mention, embed=embed)
         chat = self.jail_chat(guild)
         if chat:
             try:
@@ -476,8 +494,8 @@ class Sheriff(commands.Cog):
                 pass
         cell = await self.lock_up(suspect)
         if cell:
-            await interaction.followup.send(f"🚔 {suspect.display_name} has been thrown into **{cell.name}**.",
-                                            allowed_mentions=discord.AllowedMentions.none())
+            await say(f"🚔 {suspect.display_name} has been thrown into **{cell.name}**.",
+                      allowed_mentions=discord.AllowedMentions.none())
 
         # arresting the kidnapper frees their hostage
         from . import kidnap
@@ -487,6 +505,7 @@ class Sheriff(commands.Cog):
                 if cog:
                     await cog.release(guild, vid, f"🕊️ **{rec.get('name', 'The hostage')} is FREE!** The Sheriff busted "
                                                   f"the kidnapper. No ransom needed. 👮")
+        return True
 
     # ---------- 🔒 jail ----------
     async def lines(self, interaction: discord.Interaction):

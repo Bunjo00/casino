@@ -18,7 +18,7 @@ from casino import config
 from casino.bank import bank
 from casino.ui import CasinoError
 
-COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council", "escape", "upkeep", "luckyhour"]
+COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council", "escape", "upkeep", "luckyhour", "dragging"]
 
 
 class Casino(commands.Bot):

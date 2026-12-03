@@ -374,38 +374,49 @@ class Kidnap(commands.Cog):
         await self.bot.wait_until_ready()
 
     # ---------- commands ----------
+    def problem(self, me, victim, guild, now=None):
+        """Why this kidnapping can't happen (or None). Used by /kidnap and by dragging someone into the hideout."""
+        now = now or time.time()
+        if not is_kidnapper(me):
+            return "🙅 Only the 🦹 Kidnapper can do that. The King hands out the job with `/king assign`."
+        if held_message(me.id):
+            return held_message(me.id)
+        if victim.bot or victim.id == me.id:
+            return "🤨 Pick a real victim."
+        if victim.id == guild.owner_id or victim.id in S("KING_IDS", []):
+            return "👑 You can't kidnap the King. The royal guards laugh at you."
+        if any(r.name == S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector") for r in victim.roles):
+            return "🧾 The Tax Collector is untouchable. You two are basically coworkers."
+        if held(victim.id):
+            return f"📦 {victim.display_name} is already kidnapped."
+        from .sheriff import jailed
+        if jailed(victim.id):
+            return f"🔒 {victim.display_name} is in jail. The van can't fit through the bars."
+        from .items import shield_message
+        if shield_message(victim):
+            return shield_message(victim)
+        if any(r["kidnapper"] == me.id for r in data()["held"].values()):
+            return "🚐 You already have a hostage. One at a time, the van is small."
+        if bank.balance(victim.id) < S("KIDNAP_MIN_BALANCE", 500):
+            return f"🥺 {victim.display_name} is too broke to ransom. Nobody would pay."
+        safe = int(data()["protected"].get(str(victim.id), 0) + S("KIDNAP_PROTECT_HOURS", 12) * HOUR - now)
+        if safe > 0:
+            return f"🛡️ {victim.display_name} was just released. Leave them alone for {safe // HOUR + 1}h."
+        wait = int(data()["cooldown"].get(str(me.id), 0) + S("KIDNAP_COOLDOWN_HOURS", 6) * HOUR - now)
+        if wait > 0:
+            return f"🚓 The cops are watching. Lay low for {wait // HOUR}h {wait % HOUR // 60 + 1}m."
+        if bank.balance(me.id) < S("KIDNAP_VAN_COST", 200):
+            return f"💸 Renting the van costs {coins(S('KIDNAP_VAN_COST', 200))}."
+        return None
+
     @app_commands.command(name="kidnap", description="🦹 (Kidnapper) Throw someone in the van and demand a ransom")
     @app_commands.guild_only()
     async def kidnap(self, interaction: discord.Interaction, victim: discord.Member):
         me, guild, now = interaction.user, interaction.guild, time.time()
-        if not is_kidnapper(me):
-            return await oops(interaction, "🙅 Only the 🦹 Kidnapper can do that. The King hands out the job with `/king assign`.")
-        if held_message(me.id):
-            return await oops(interaction, held_message(me.id))
-        if victim.bot or victim.id == me.id:
-            return await oops(interaction, "🤨 Pick a real victim.")
-        if victim.id == guild.owner_id or victim.id in S("KING_IDS", []):
-            return await oops(interaction, "👑 You can't kidnap the King. The royal guards laugh at you.")
-        if any(r.name == S("TAX_COLLECTOR_ROLE", "🧾 Tax Collector") for r in victim.roles):
-            return await oops(interaction, "🧾 The Tax Collector is untouchable. You two are basically coworkers.")
-        if held(victim.id):
-            return await oops(interaction, f"📦 {victim.display_name} is already kidnapped.")
-        from .sheriff import jailed
-        if jailed(victim.id):
-            return await oops(interaction, f"🔒 {victim.display_name} is in jail. The van can't fit through the bars.")
-        from .items import shield_message, take_item
-        if shield_message(victim):
-            return await oops(interaction, shield_message(victim))
-        if any(r["kidnapper"] == me.id for r in data()["held"].values()):
-            return await oops(interaction, "🚐 You already have a hostage. One at a time, the van is small.")
-        if bank.balance(victim.id) < S("KIDNAP_MIN_BALANCE", 500):
-            return await oops(interaction, f"🥺 {victim.display_name} is too broke to ransom. Nobody would pay.")
-        safe = int(data()["protected"].get(str(victim.id), 0) + S("KIDNAP_PROTECT_HOURS", 12) * HOUR - now)
-        if safe > 0:
-            return await oops(interaction, f"🛡️ {victim.display_name} was just released. Leave them alone for {safe // HOUR + 1}h.")
-        wait = int(data()["cooldown"].get(str(me.id), 0) + S("KIDNAP_COOLDOWN_HOURS", 6) * HOUR - now)
-        if wait > 0:
-            return await oops(interaction, f"🚓 The cops are watching. Lay low for {wait // HOUR}h {wait % HOUR // 60 + 1}m.")
+        why = self.problem(me, victim, guild, now)
+        if why:
+            return await oops(interaction, why)
+        from .items import take_item
         cost = S("KIDNAP_VAN_COST", 200)
         if not bank.take(me.id, cost):
             return await oops(interaction, f"💸 Renting the van costs {coins(cost)}.")
