@@ -163,7 +163,7 @@ BREW_HOURS = 2                # one potion every this many hours (🧪 luck, �
 COUNCIL_ROLE = "🏛️ Royal Council"  # /king council add @person (the King and admins always count)
 COUNCIL_VOTES = True          # every new member gets an anonymous Keep/Remove vote in the council channel
 COUNCIL_VOTE_HOURS = 24       # the vote closes after this (or when everyone voted). Tie = the King's vote, else keep
-INACTIVE_RULE = True          # no chat or voice for INACTIVE_DAYS = removed (kicked, they can come back).
+INACTIVE_RULE = True          # track who's been quiet (no chat or voice) for INACTIVE_DAYS.
 INACTIVE_DAYS = 14
 INACTIVE_WARN_DAYS = 10       # friendly warning DM first
 INACTIVE_SAFE_ROLES = []      # roles that are never removed, e.g. ["🌙 Night Owls"]
@@ -224,3 +224,8 @@ APPLY_QUESTIONS = [           # up to 5, max 45 characters each
     "Why do you want to join?",
     "Tell us something fun about you",
 ]
+
+# ---------- 🧹 inactivity: list only (no kicks) ----------
+INACTIVE_AUTO_KICK = False    # False = Gester only LISTS quiet people in the council channel, you remove who you want
+                              # True = warning DM + automatic kick (needs Kick Members)
+INACTIVE_LIST_EVERY_HOURS = 24

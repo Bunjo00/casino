@@ -3,7 +3,7 @@
 New people only see #apply. They press 📝 Apply and answer APPLY_QUESTIONS. The council gets a card in the council
 channel with the answers and votes anonymously (the King can 👑 Accept / 👑 Reject right away).
   ✅ let in  -> they get the CITIZEN_ROLE (the whole server unlocks) + a welcome
-  ❌ rejected -> a polite DM and a kick
+  ❌ rejected -> a polite DM and a kick (no Kick Members permission? they just stay locked in #apply)
 Until then both bots ignore them.
 
 The King: /king apply setup (does everything) · /king apply status · /king apply undo (back to normal).

@@ -320,7 +320,9 @@ class Council(commands.Cog):
                     await member.kick(reason="Royal Council vote")
                 except discord.HTTPException:
                     from .kingdom import report
-                    text = f"⚠️ I couldn't remove **{member.display_name}**: give me **Kick Members** and put my role above theirs."
+                    text = (f"🔒 **{member.display_name}** was rejected. I can't kick people, so they stay locked in #apply "
+                            f"(they can't see or do anything). Remove them yourself if you like." if v.get("answers") else
+                            f"⚠️ I couldn't remove **{member.display_name}**: give me **Kick Members** and put my role above theirs.")
                     if not await report(guild, text) and channel:
                         await channel.send(text)
 
@@ -382,8 +384,13 @@ class Council(commands.Cog):
                               + "\n\n-# From the last 2 weeks of chat + who's in voice right now. Discord doesn't keep a "
                                 "record of past voice chats, so if someone here only hangs out in voice, `/king safe @them` "
                                 "first. Then click.")
-            msg = await channel.send(embed=e, view=Sweep())
-            data()["sweeps"][str(msg.id)] = [str(m.id) for m in quiet]
+            if S("INACTIVE_AUTO_KICK", False):
+                msg = await channel.send(embed=e, view=Sweep())
+                data()["sweeps"][str(msg.id)] = [str(m.id) for m in quiet]
+            else:
+                e.description = e.description.replace("Then click.", "Remove anyone you choose yourself (right-click → Kick).")
+                await channel.send(embed=e)
+                data()["digest"] = {str(guild.id): time.time()}
             bank.dirty = True
         return quiet
 
@@ -397,6 +404,9 @@ class Council(commands.Cog):
             if str(guild.id) not in data()["scanned"]:
                 if council_channel(guild):  # (waits for the council channel: the first list goes there)
                     await self.first_scan(guild)
+                continue
+            if not S("INACTIVE_AUTO_KICK", False):
+                await self.digest(guild)  # (list only: the King decides)
                 continue
             pending = {u for ids in data()["sweeps"].values() for u in ids}
             warned = data()["warned"].setdefault(str(guild.id), {})
@@ -419,6 +429,30 @@ class Council(commands.Cog):
                                      f"you'll be removed in about {left} days.")
                     except discord.HTTPException:
                         pass
+
+    async def digest(self, guild):
+        """Once a day: the list of people quiet for INACTIVE_DAYS+, in the council channel. Nobody gets kicked or DM'd."""
+        last = data().setdefault("digest", {})
+        if time.time() - last.get(str(guild.id), 0) < S("INACTIVE_LIST_EVERY_HOURS", 24) * 3600:
+            return
+        channel = council_channel(guild)
+        if not channel:
+            return
+        last[str(guild.id)] = time.time()
+        bank.dirty = True
+        quiet = sorted(((days_quiet(m), m) for m in guild.members if not exempt(m)), key=lambda x: -x[0])
+        quiet = [(d, m) for d, m in quiet if d >= S("INACTIVE_DAYS", 14)]
+        if not quiet:
+            return
+        lines = [f"• **{m.display_name}**: {'never seen' if d > 60 else f'{int(d)} days'}" for d, m in quiet[:40]]
+        try:
+            await channel.send(embed=discord.Embed(
+                title=f"🧹 Inactive for {S('INACTIVE_DAYS', 14)}+ days ({len(quiet)})", color=GOLD,
+                description="\n".join(lines) + (f"\n...and {len(quiet) - 40} more" if len(quiet) > 40 else "")
+                + "\n\n-# Nobody gets removed automatically: right-click → Kick anyone you choose. "
+                  "Protect someone from this list: `/king safe`."), allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            pass
 
     @janitor.before_loop
     async def before_janitor(self):
