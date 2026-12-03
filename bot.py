@@ -27,6 +27,17 @@ class Casino(commands.Bot):
             await self.load_extension(f"casino.cogs.{cog}")
         self.tree.on_error = on_app_error
         self.tree.interaction_check = only_way_out
+        from casino import botlog
+        import asyncio
+
+        def logs_channel():
+            from casino.cogs.kingdom import area_channel
+            for g in self.guilds:
+                ch = area_channel(g, "logs")
+                if ch:
+                    return ch
+            return None
+        asyncio.create_task(botlog.flush_loop(logs_channel))
         if config.GUILD_ID:  # instant commands on your server
             guild = discord.Object(id=int(config.GUILD_ID))
             self.tree.copy_global_to(guild=guild)
@@ -103,6 +114,8 @@ def main():
     if not token:
         raise SystemExit("❌ No token found. Add a variable DISCORD_TOKEN with your bot token "
                          "(Railway: Variables tab · your PC: the .env file next to bot.py).")
+    from casino import botlog
+    botlog.install(getattr(config, "LOG_EVERYTHING", False))
     intents = discord.Intents.default()
     intents.members = True  # /reroll cleans up roles of people who left (needs "Server Members Intent")
     try:
@@ -119,7 +132,7 @@ def make_bot(intents):
 
     @bot.event
     async def on_ready():
-        print(f"🎰 Logged in as {bot.user}, the casino is open!")
+        print(f"🟢 Gester online as {bot.user}, the casino is open!")
     return bot
 
 

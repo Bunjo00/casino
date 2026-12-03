@@ -229,3 +229,6 @@ APPLY_QUESTIONS = [           # up to 5, max 45 characters each
 INACTIVE_AUTO_KICK = False    # False = Gester only LISTS quiet people in the council channel, you remove who you want
                               # True = warning DM + automatic kick (needs Kick Members)
 INACTIVE_LIST_EVERY_HOURS = 24
+
+# ---------- 🛠️ logs in Discord (/king here area:🛠️ Bot logs) ----------
+LOG_EVERYTHING = False        # False = only warnings/errors go to the logs channel, True = every console line
