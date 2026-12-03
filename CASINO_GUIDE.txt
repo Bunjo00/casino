@@ -51,6 +51,9 @@ Bets: a number, 5k, half or all
 /king reset               reset cooldowns (one kind or everything, one person or everyone)
 /king free · /king safe · /king inactive (rescan:True) · /king refund · /king immune · /king treasury · /locked
 
+📝 APPLY GATE             /king apply setup → newcomers only see #apply, press 📝 Apply, answer APPLY_QUESTIONS
+                          → card with the answers in the council channel → vote (👑 Accept/Reject) → 🏰 Citizen role or a kick
+                          /king apply status · /king apply undo (back to normal) · Join Settings must be "Invite Only"
 🏛️ COUNCIL                new member → anonymous ✅ Keep / ❌ Remove vote in the council channel (24h, tie = King)
 🧹 INACTIVE               no chat or voice for 14 days = removed (warning DM at 10). Safe: King, admins, council, jobs
 

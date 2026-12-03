@@ -99,11 +99,15 @@ def vote_embed(v, closed=None):
     keep = sum(1 for x in v["votes"].values() if x == "keep")
     remove = sum(1 for x in v["votes"].values() if x == "remove")
     color = GREEN if closed == "keep" else RED if closed == "remove" else GOLD
-    e = discord.Embed(title=f"🆕 {v['name']} joined the server", color=color,
+    applied = bool(v.get("answers"))
+    e = discord.Embed(title=f"📝 {v['name']} wants to join" if applied else f"🆕 {v['name']} joined the server", color=color,
                       description=f"<@{v['member']}> · account made <t:{v['created']}:R>\n\n"
-                                  f"**Keep them?**\n✅ {keep}   ❌ {remove}   *(votes are anonymous)*")
+                                  f"**{'Let them in?' if applied else 'Keep them?'}**\n✅ {keep}   ❌ {remove}   *(votes are anonymous)*")
+    for q, a in (v.get("answers") or [])[:5]:
+        e.add_field(name=q[:250], value=(a or "-")[:1000], inline=False)
     if closed:
-        e.add_field(name="Result", value={"keep": "✅ **Kept.** Welcome!", "remove": "❌ **Removed** by the council.",
+        e.add_field(name="Result", value={"keep": "✅ **Let in.** Welcome!" if applied else "✅ **Kept.** Welcome!",
+                                          "remove": "❌ **Removed** by the council.",
                                           "left": "🚪 They left before the vote ended."}[closed]
                     + ("\n-# 👑 decided by the King" if v.get("king") else ""))
     else:
@@ -251,6 +255,9 @@ class Council(commands.Cog):
     async def on_member_join(self, member):
         if member.bot or not S("COUNCIL_VOTES", True) or not feature_on(member.guild.id, "council"):
             return
+        from .apply import gate_on
+        if gate_on(member.guild):
+            return  # (with the application gate on, the vote happens when they apply, not when they join)
         channel = council_channel(member.guild)
         if not channel:
             return
@@ -298,6 +305,9 @@ class Council(commands.Cog):
                 await msg.edit(embed=vote_embed(v, result), view=None)
             except discord.HTTPException:
                 pass
+        if result == "keep" and guild and v.get("answers"):
+            from .apply import let_in
+            await let_in(guild, v["member"], self.bot)
         if result == "remove" and guild:
             member = guild.get_member(v["member"])
             if member:

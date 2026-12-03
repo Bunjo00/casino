@@ -440,6 +440,12 @@ class Icebreaker(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_join(self, member):
+        from .apply import approved
+        if not approved(member):
+            return  # (application gate: they get welcomed when the council lets them in)
+        await self.welcome(member)
+
+    async def welcome(self, member):
         cfg = state()["guilds"].get(str(member.guild.id))
         if not cfg or not cfg.get("on") or member.bot:
             return
@@ -515,7 +521,7 @@ class Icebreaker(commands.Cog):
         cfg = guild_cfg(interaction.guild_id)
         on = cfg.get("on")
         cfg["on"] = True
-        await self.on_member_join(interaction.user)
+        await self.welcome(interaction.user)
         cfg["on"] = on
 
     @ice.command(name="off", description="Stop the hourly questions and welcomes")

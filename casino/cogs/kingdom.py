@@ -71,6 +71,7 @@ FEATURES = {
     "council": ("🏛️ Council votes on new members", set()),
     "inactive": ("🧹 2-week inactivity rule", set()),
     "events": ("🎉 Random events", set()),
+    "apply": ("📝 Application gate", set()),
 }
 
 
@@ -629,6 +630,33 @@ class Kingdom(commands.Cog):
         await interaction.response.send_message(
             f"🧹 **Quietest people** (warned at {warn}d, removed at {days}d)\n" + ("\n".join(lines) or "everyone's active 🎉"),
             ephemeral=True)
+
+    @king.command(name="apply", description="📝 The application gate: set it up, see it, or undo it")
+    @app_commands.choices(action=[app_commands.Choice(name="🛠️ setup (does everything)", value="setup"),
+                                  app_commands.Choice(name="📊 status", value="status"),
+                                  app_commands.Choice(name="↩️ undo (back to normal)", value="undo")])
+    async def apply_cmd(self, interaction: discord.Interaction, action: app_commands.Choice[str]):
+        from . import apply
+        guild = interaction.guild
+        if action.value == "setup":
+            await interaction.response.send_message("🛠️ Setting up the gate... (giving everyone the role can take a minute)",
+                                                    ephemeral=True)
+            report = await apply.setup_gate(guild, interaction.user.display_name)
+            return await interaction.followup.send(f"📝 **Application gate**\n{report}", ephemeral=True)
+        if action.value == "undo":
+            return await interaction.response.send_message(await apply.undo_gate(guild), ephemeral=True)
+        from .council import data as council_data
+        waiting = [v for v in council_data()["votes"].values()
+                   if v.get("answers") and v["guild"] == guild.id and not v.get("closed")]
+        role = apply.citizen_role(guild)
+        ch = guild.get_channel(apply.gconf(guild.id).get("channel", 0))
+        unapproved = [m for m in guild.members if not apply.approved(m)]
+        await interaction.response.send_message(
+            f"📝 **Application gate: {'ON ✅' if apply.gate_on(guild) else 'OFF ⛔'}**\n"
+            f"Role: {role.mention if role else '*not made yet*'} · channel: {ch.mention if ch else '*not made yet*'}\n"
+            f"⏳ Applications being voted on: **{len(waiting)}**\n"
+            f"🚪 Waiting in #apply (not let in yet): **{len(unapproved)}**", ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none())
 
     @king.command(name="event", description="Start a random event now (or see them all)")
     @app_commands.describe(which="Which event (empty = see the list)")

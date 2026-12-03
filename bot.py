@@ -18,7 +18,7 @@ from casino import config
 from casino.bank import bank
 from casino.ui import CasinoError
 
-COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council", "escape", "upkeep", "luckyhour", "dragging", "release", "events"]
+COGS = ["economy", "blackjack", "guillotine", "arcade", "party", "reroll", "icebreaker", "loans", "steal", "kingdom", "kidnap", "locked", "botplayer", "sheriff", "items", "badges", "work", "witch", "council", "escape", "upkeep", "luckyhour", "dragging", "release", "events", "apply"]
 
 
 class Casino(commands.Bot):
@@ -57,6 +57,9 @@ async def only_way_out(interaction):
     from casino.cogs.kidnap import held
     from casino.cogs.sheriff import jail_message, jailed
     uid = interaction.user.id
+    from casino.cogs.apply import approved
+    if interaction.guild and not approved(interaction.user):
+        raise CasinoError("📝 You need to be let in first: press **Apply** in #apply.")
     from casino.cogs.kingdom import blocked_by
     off = blocked_by(interaction.guild_id, name) if interaction.guild_id else None
     if off:

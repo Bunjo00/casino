@@ -213,3 +213,14 @@ CRIME_WAVE_BONUS = 0.25
 FULL_MOON_MINUTES = 60            # 🌕 Witch has no cooldown, a random curse every FULL_MOON_CURSE_EVERY min
 FULL_MOON_CURSE_EVERY = 15
 GREMLIN_CHALLENGE_BET = 100       # 🤖 Gremlin's coinflip challenge
+
+# ---------- 📝 application gate (/king apply setup) ----------
+APPLY = True                  # (the gate only works after /king apply setup)
+CITIZEN_ROLE = "🏰 Citizen"   # approved people get this role (it's what lets them see the server)
+APPLY_CHANNEL_NAME = "📝apply"
+APPLY_QUESTIONS = [           # up to 5, max 45 characters each
+    "How old are you?",
+    "Who invited you (or how did you find us)?",
+    "Why do you want to join?",
+    "Tell us something fun about you",
+]
