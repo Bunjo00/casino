@@ -272,6 +272,41 @@ class IceButtons(discord.ui.View):
         await self.vote(interaction, "b")
 
 
+# ---------------------------------------------------------------- bot players (Gremlin) joining in
+async def bot_join(bot_member, target, side=None):
+    """A bot player votes (side "a"/"b") or answers an icebreaker. Its vote shows in the bars, but it's kept
+    apart from the humans: never the "first" bonus, doesn't count as the humans answering, and it gets its own
+    smaller reward (ICE_BOT_REWARD, once per question). Returns the coins it got."""
+    mid = str(target.id)
+    o = state()["open"].get(mid)
+    if o is None:
+        return None  # (not an icebreaker, or too old)
+    joined = o.setdefault("bots", {})
+    reward = 0
+    if str(bot_member.id) not in joined:
+        reward = S("ICE_BOT_REWARD", S("ICE_FIRST_REWARD", 25) // 2)
+        if reward:
+            bank.add(bot_member.id, reward)
+    joined[str(bot_member.id)] = side or "answered"
+    if side and target.embeds and len(target.embeds[0].fields) >= 2:
+        votes = state()["votes"].setdefault(mid, {})
+        votes[str(bot_member.id)] = side
+        embed = target.embeds[0]
+        na = sum(v == "a" for v in votes.values())
+        nb = len(votes) - na
+        embed.set_field_at(0, name=embed.fields[0].name, value=bar(na, len(votes)), inline=False)
+        embed.set_field_at(1, name=embed.fields[1].name, value=bar(nb, len(votes)), inline=False)
+        bots = ", ".join(f"🤖 {target.guild.get_member(int(b)).display_name if target.guild.get_member(int(b)) else 'a bot'} "
+                         f"picked {'🅰️' if s == 'a' else '🅱️'}" for b, s in joined.items() if s in ("a", "b"))
+        embed.set_footer(text=bots)
+        try:
+            await target.edit(embed=embed)
+        except discord.HTTPException:
+            pass
+    save()
+    return reward
+
+
 # ---------------------------------------------------------------- the kinds of posts (add your own here!)
 def post_question():
     q = pick("questions.txt")

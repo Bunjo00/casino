@@ -140,6 +140,23 @@ class BotPlayer(commands.Cog):
                                        f"Still owes {coins(l['owed'])}.")
 
     async def handle(self, message, words, fake, say, uid, in_casino, allowed_channels):
+        # 🗳️ icebreakers: the bot replies to the poll/question with "@Gester vote a" or "@Gester answer ..."
+        body = re.sub(r"<@!?\d+>", " ", message.content).strip().lower()
+        m = re.match(r"^(vote|answer)\b\s*(a|b)?\b", body)
+        if m and message.reference and message.reference.message_id:
+            from . import icebreaker
+            try:
+                target = await message.channel.fetch_message(message.reference.message_id)
+            except discord.HTTPException:
+                return None
+            got = await icebreaker.bot_join(message.author, target, m.group(2) if m.group(1) == "vote" else None)
+            if got is None:
+                return None
+            try:
+                await message.add_reaction("✅")
+            except discord.HTTPException:
+                pass
+            return None
         if "balance" in words or "wallet" in words:
             return await say(f"👛 {message.author.display_name} has {coins(bank.balance(uid))}")
         if words[0] == "give" or "give" in words[:3]:

@@ -47,6 +47,7 @@ ICE_NO_ANSWER_MINUTES = 30    # roast the silence after this long with no answer
 ICE_MAX_IGNORED = 3           # ignored this many times in a row = it naps until someone talks
 ICE_ROAST = True              # crickets lines can call out people who chatted recently
 ICE_FIRST_REWARD = 25         # coins for the first answer/vote
+ICE_BOT_REWARD = 12           # Gremlin joining an icebreaker (once per question, never the "first" bonus)
 ICE_WELCOME_REWARD = 100      # coins for a new member answering their welcome question
 ICE_MIX = {"question": 3, "wyr": 2, "this_or_that": 2}   # how often each kind shows up (0 = never)
 
