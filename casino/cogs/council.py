@@ -104,9 +104,11 @@ def vote_embed(v, closed=None):
                                   f"**Keep them?**\n✅ {keep}   ❌ {remove}   *(votes are anonymous)*")
     if closed:
         e.add_field(name="Result", value={"keep": "✅ **Kept.** Welcome!", "remove": "❌ **Removed** by the council.",
-                                          "left": "🚪 They left before the vote ended."}[closed])
+                                          "left": "🚪 They left before the vote ended."}[closed]
+                    + ("\n-# 👑 decided by the King" if v.get("king") else ""))
     else:
-        e.set_footer(text=f"Closes when everyone voted, or in {S('COUNCIL_VOTE_HOURS', 24)}h · a tie goes the King's way")
+        e.set_footer(text=f"Closes when everyone voted, or in {S('COUNCIL_VOTE_HOURS', 24)}h · a tie goes the King's way · "
+                          "👑 buttons: the King decides right away")
     return e
 
 
@@ -138,6 +140,25 @@ class CouncilVote(discord.ui.View):
     @discord.ui.button(label="Remove", emoji="❌", style=discord.ButtonStyle.red, custom_id="council:remove")
     async def remove(self, interaction, button):
         await self.cast(interaction, "remove")
+
+    async def king_decides(self, interaction, result):
+        if not is_king(interaction.user):
+            return await interaction.response.send_message("👑 Only the King can overrule the council.", ephemeral=True)
+        v = data()["votes"].get(str(interaction.message.id))
+        if not v or v.get("closed"):
+            return await interaction.response.send_message("🗳️ This vote is already closed.", ephemeral=True)
+        await interaction.response.send_message(f"👑 Done: **{'accepted' if result == 'keep' else 'rejected'}**.", ephemeral=True)
+        cog = interaction.client.get_cog("Council")
+        if cog:
+            await cog.close_vote(interaction.message.id, king=result)
+
+    @discord.ui.button(label="Accept", emoji="👑", style=discord.ButtonStyle.secondary, custom_id="council:king_keep", row=1)
+    async def king_keep(self, interaction, button):
+        await self.king_decides(interaction, "keep")
+
+    @discord.ui.button(label="Reject", emoji="👑", style=discord.ButtonStyle.secondary, custom_id="council:king_remove", row=1)
+    async def king_remove(self, interaction, button):
+        await self.king_decides(interaction, "remove")
 
 
 class Sweep(discord.ui.View):
@@ -251,7 +272,7 @@ class Council(commands.Cog):
             if v["member"] == member.id and not v.get("closed"):
                 await self.close_vote(int(mid), left=True)
 
-    async def close_vote(self, message_id, left=False):
+    async def close_vote(self, message_id, left=False, king=None):
         v = data()["votes"].get(str(message_id))
         if not v or v.get("closed"):
             return
@@ -260,6 +281,9 @@ class Council(commands.Cog):
         remove = sum(1 for x in v["votes"].values() if x == "remove")
         if left:
             result = "left"
+        elif king:
+            result = king  # (👑 the King overruled the vote)
+            v["king"] = True
         elif keep != remove:
             result = "keep" if keep > remove else "remove"
         else:  # tie (or nobody voted): the King's vote decides, else they stay
